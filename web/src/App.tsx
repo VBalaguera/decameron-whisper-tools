@@ -3,24 +3,18 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { AlertCircleIcon, Cancel01Icon, Download04Icon, FileMusicIcon, Loading03Icon } from '@hugeicons/core-free-icons'
 import LanguagePicker, { type Choice } from './LanguagePicker'
 
-type Options = { models: string[]; model: string; languages: string[]; language: string }
+type Language = { code: string; name: string }
+
+type Options = { models: string[]; model: string; languages: Language[]; language: string }
 
 const FIRST_LANGUAGES = ['es', 'en']
 
-function languageName(code: string, names: Intl.DisplayNames) {
-  let name: string | undefined
-  try {
-    name = names.of(code)
-  } catch {
-    name = undefined
-  }
-  const label = name ?? code
-  return label.charAt(0).toLocaleUpperCase('es') + label.slice(1)
+function capitalized(name: string) {
+  return name.charAt(0).toLocaleUpperCase('es') + name.slice(1)
 }
 
-function languageChoices(codes: string[]): Choice[] {
-  const names = new Intl.DisplayNames(['es'], { type: 'language' })
-  const choices = codes.map((code) => ({ code, name: languageName(code, names) }))
+function languageChoices(languages: Language[]): Choice[] {
+  const choices = languages.map(({ code, name }) => ({ code, name: capitalized(name) }))
   const first = FIRST_LANGUAGES.flatMap((code) => choices.filter((choice) => choice.code === code))
   const rest = choices
     .filter((choice) => !FIRST_LANGUAGES.includes(choice.code))

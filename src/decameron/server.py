@@ -15,9 +15,9 @@ from typing import Annotated
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
-from whisper.tokenizer import LANGUAGES
 
 from decameron.engine import AUDIO_EXTENSIONS, DEFAULT_LANGUAGE, DEFAULT_MODEL, MODELS
+from decameron.languages import LANGUAGE_NAMES
 from decameron.transcribe import output_path
 from decameron.worker import MARKER
 
@@ -191,7 +191,7 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
         return {
             "models": list(MODELS),
             "model": DEFAULT_MODEL,
-            "languages": list(LANGUAGES),
+            "languages": [{"code": code, "name": name} for code, name in LANGUAGE_NAMES.items()],
             "language": DEFAULT_LANGUAGE,
         }
 
@@ -211,7 +211,7 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
         if Path(name).suffix.lower() not in AUDIO_EXTENSIONS:
             raise HTTPException(400, f"'{name}' no es un archivo de audio admitido.")
         requested = language.strip().lower()
-        if requested not in ("", "auto") and requested not in LANGUAGES:
+        if requested not in ("", "auto") and requested not in LANGUAGE_NAMES:
             raise HTTPException(400, f"Idioma desconocido: '{language}'.")
         if not lock.acquire(blocking=False):
             raise HTTPException(409, "Ya hay una transcripción en marcha.")

@@ -97,7 +97,7 @@ def test_transcribe_streams_stages_segments_and_pdf_with_audio_date(client, reco
     ]
     assert recorded(record, "audio")[-1]["model"] == "tiny"
     text = pdf_text(received[6])
-    for expected in ["nota", "nota.m4a", "2026-10-12 09:30", "tiny", "en (detectado)", "Hola, buenos días."]:
+    for expected in ["nota", "nota.m4a", "2026-10-12 09:30", "tiny", "inglés (detectado)", "Hola, buenos días."]:
         assert expected in text
 
 
@@ -193,7 +193,8 @@ def test_options_returns_models_and_defaults(client):
     assert options["model"] == DEFAULT_MODEL
     assert options["language"] == DEFAULT_LANGUAGE
     assert len(options["languages"]) == 100
-    assert {"es", "en", "ca", "eu", "gl"} <= set(options["languages"])
+    assert {"code": "es", "name": "español"} in options["languages"]
+    assert {"code": "eu", "name": "euskera"} in options["languages"]
 
 
 def test_transcribe_deletes_the_temporary_folder(client, record):
@@ -227,6 +228,7 @@ def test_transcribe_passes_title_and_language(client, record):
     assert recorded(record, "audio")[-1]["language"] == "es"
     text = pdf_text(received[-1])
     assert "Entrevista" in text
+    assert "Idioma: español" in text
     assert "detectado" not in text
 
 

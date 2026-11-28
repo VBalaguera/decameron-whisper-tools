@@ -1,11 +1,13 @@
 import random
 
 from pypdf import PdfReader
+from whisper.tokenizer import LANGUAGES
 
 from decameron import pdf
+from decameron.languages import LANGUAGE_NAMES
 from decameron.paragraphs import build_paragraphs, paragraph_spans, paragraphs_from_segments, sentence_ends
 from decameron.segments import spoken_words
-from decameron.transcribe import confirm_overwrite, output_path
+from decameron.transcribe import confirm_overwrite, language_label, output_path
 
 from conftest import SAMPLE_SEGMENTS
 
@@ -80,3 +82,15 @@ def test_confirm_overwrite_asks_only_when_pdf_exists(tmp_path, monkeypatch):
     assert not confirm_overwrite(path)
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
     assert not confirm_overwrite(path)
+
+
+def test_language_names_cover_every_whisper_language():
+    assert set(LANGUAGE_NAMES) == set(LANGUAGES)
+    assert all(name == name.strip() and name for name in LANGUAGE_NAMES.values())
+
+
+def test_language_label_uses_the_spanish_name():
+    assert language_label("es", "en") == "español"
+    assert language_label("CA", "en") == "catalán"
+    assert language_label(None, "en") == "inglés (detectado)"
+    assert language_label("spanish", "es") == "spanish"

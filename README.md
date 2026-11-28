@@ -50,7 +50,7 @@ When it finishes, the transcript is saved as a PDF next to the audio, with the s
 
 If the PDF already exists, the command asks whether to overwrite it before transcribing. If you answer no, or if it is not run from an interactive terminal, that audio is skipped.
 
-The PDF opens with a header: the title (the audio file name without its extension, unless you pass `--title`) and a short record with the audio file name, the audio file's date, the date of the transcription, the model and the language.
+The PDF opens with a header: the title (the audio file name without its extension, unless you pass `--title`) and a short record with the audio file name, the audio file's date, the date of the transcription, the model and the language, written by its name in Spanish (`español`, or `inglés (detectado)` when Whisper detected it).
 
 Several files at once:
 
@@ -165,7 +165,7 @@ Al terminar, la transcripción se guarda en un PDF junto al audio, con el mismo 
 
 Si el PDF ya existe, el comando pregunta si quieres sobrescribirlo antes de transcribir. Si respondes que no, o si no se ejecuta desde una terminal interactiva, se salta ese audio.
 
-El PDF empieza con una cabecera: el título (el nombre del audio sin la extensión, salvo que pases `--title`) y una ficha con el nombre del archivo, la fecha del audio, la fecha de la transcripción, el modelo y el idioma.
+El PDF empieza con una cabecera: el título (el nombre del audio sin la extensión, salvo que pases `--title`) y una ficha con el nombre del archivo, la fecha del audio, la fecha de la transcripción, el modelo y el idioma, con su nombre en español (`español`, o `inglés (detectado)` si lo ha detectado Whisper).
 
 Varios archivos a la vez:
 

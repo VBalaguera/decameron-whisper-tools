@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AlertCircleIcon, Cancel01Icon, Download04Icon, FileMusicIcon, Loading03Icon } from '@hugeicons/core-free-icons'
+import LanguagePicker, { type Choice } from './LanguagePicker'
 
 type Options = { models: string[]; model: string; languages: string[]; language: string }
 
@@ -17,14 +18,14 @@ function languageName(code: string, names: Intl.DisplayNames) {
   return label.charAt(0).toLocaleUpperCase('es') + label.slice(1)
 }
 
-function languageChoices(codes: string[]) {
+function languageChoices(codes: string[]): Choice[] {
   const names = new Intl.DisplayNames(['es'], { type: 'language' })
   const choices = codes.map((code) => ({ code, name: languageName(code, names) }))
   const first = FIRST_LANGUAGES.flatMap((code) => choices.filter((choice) => choice.code === code))
   const rest = choices
     .filter((choice) => !FIRST_LANGUAGES.includes(choice.code))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'))
-  return [...first, ...rest]
+  return [{ code: 'auto', name: 'Detectar automáticamente' }, ...first, ...rest]
 }
 
 type Segment = { start: string; end: string; text: string }
@@ -191,17 +192,16 @@ function App() {
           </select>
         </label>
 
-        <label>
-          Idioma
-          <select value={language} disabled={working || !options} onChange={(event) => setLanguage(event.target.value)}>
-            <option value="auto">Detectar automáticamente</option>
-            {languages.map((choice) => (
-              <option key={choice.code} value={choice.code}>
-                {choice.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <div className="field">
+          <label htmlFor="language">Idioma</label>
+          <LanguagePicker
+            id="language"
+            choices={languages}
+            value={language}
+            disabled={working || !options}
+            onChange={setLanguage}
+          />
+        </div>
 
         <label>
           Título

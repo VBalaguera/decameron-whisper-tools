@@ -95,7 +95,7 @@ And the page in another one, from the `web` folder:
 npm run dev
 ```
 
-Open http://localhost:5173, choose an audio file, the model, the language and, if you want, a title, and press **Transcribir**. The text appears on the page as Whisper recognises it, each segment with its time in the audio. When the PDF is ready, a link to download it appears below the text. **Cancelar** stops the transcription at any moment. While there is no text yet, the page says what is happening: loading the model, detecting the language or transcribing.
+Open http://localhost:5173, choose an audio file, the model, the language (any of the 100 that Whisper supports, or **Detectar automáticamente** to let Whisper detect it) and, if you want, a title, and press **Transcribir**. The text appears on the page as Whisper recognises it, each segment with its time in the audio. When the PDF is ready, a link to download it appears below the text. **Cancelar** stops the transcription at any moment. While there is no text yet, the page says what is happening: loading the model, detecting the language or transcribing.
 
 When it starts, the server loads the default model, and it keeps the last model used in memory, so the next transcription starts right away. Choosing another model replaces it.
 
@@ -210,7 +210,7 @@ Y la página en otra, desde la carpeta `web`:
 npm run dev
 ```
 
-Abre http://localhost:5173, elige un archivo de audio, el modelo, el idioma y, si quieres, un título, y pulsa **Transcribir**. El texto aparece en la página a medida que Whisper lo reconoce, cada segmento con su momento en el audio. Cuando el PDF está listo, aparece debajo del texto un enlace para descargarlo. **Cancelar** detiene la transcripción en cualquier momento. Mientras aún no hay texto, la página indica qué está haciendo: cargar el modelo, detectar el idioma o transcribir.
+Abre http://localhost:5173, elige un archivo de audio, el modelo, el idioma (cualquiera de los 100 que admite Whisper, o **Detectar automáticamente** para que lo detecte Whisper) y, si quieres, un título, y pulsa **Transcribir**. El texto aparece en la página a medida que Whisper lo reconoce, cada segmento con su momento en el audio. Cuando el PDF está listo, aparece debajo del texto un enlace para descargarlo. **Cancelar** detiene la transcripción en cualquier momento. Mientras aún no hay texto, la página indica qué está haciendo: cargar el modelo, detectar el idioma o transcribir.
 
 Al arrancar, el servidor carga el modelo por defecto y mantiene en memoria el último que se ha usado, así la siguiente transcripción empieza en el acto. Si eliges otro modelo, lo sustituye.
 

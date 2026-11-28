@@ -1,8 +1,31 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { AlertCircleIcon, Cancel01Icon, Download04Icon, FileMusicIcon, Loading03Icon } from '@hugeicons/core-free-icons'
 
-type Options = { models: string[]; model: string; language: string }
+type Options = { models: string[]; model: string; languages: string[]; language: string }
+
+const FIRST_LANGUAGES = ['es', 'en']
+
+function languageName(code: string, names: Intl.DisplayNames) {
+  let name: string | undefined
+  try {
+    name = names.of(code)
+  } catch {
+    name = undefined
+  }
+  const label = name ?? code
+  return label.charAt(0).toLocaleUpperCase('es') + label.slice(1)
+}
+
+function languageChoices(codes: string[]) {
+  const names = new Intl.DisplayNames(['es'], { type: 'language' })
+  const choices = codes.map((code) => ({ code, name: languageName(code, names) }))
+  const first = FIRST_LANGUAGES.flatMap((code) => choices.filter((choice) => choice.code === code))
+  const rest = choices
+    .filter((choice) => !FIRST_LANGUAGES.includes(choice.code))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+  return [...first, ...rest]
+}
 
 type Segment = { start: string; end: string; text: string }
 
@@ -135,6 +158,7 @@ function App() {
   }
 
   const working = status.kind === 'working'
+  const languages = useMemo(() => languageChoices(options?.languages ?? []), [options])
 
   return (
     <main>
@@ -169,12 +193,14 @@ function App() {
 
         <label>
           Idioma
-          <input
-            value={language}
-            disabled={working}
-            placeholder="es, en o auto"
-            onChange={(event) => setLanguage(event.target.value)}
-          />
+          <select value={language} disabled={working || !options} onChange={(event) => setLanguage(event.target.value)}>
+            <option value="auto">Detectar automáticamente</option>
+            {languages.map((choice) => (
+              <option key={choice.code} value={choice.code}>
+                {choice.name}
+              </option>
+            ))}
+          </select>
         </label>
 
         <label>

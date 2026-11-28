@@ -15,6 +15,7 @@ from typing import Annotated
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
+from whisper.tokenizer import LANGUAGES
 
 from decameron.engine import AUDIO_EXTENSIONS, DEFAULT_LANGUAGE, DEFAULT_MODEL, MODELS
 from decameron.transcribe import output_path
@@ -187,7 +188,12 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
 
     @app.get("/api/options")
     def options() -> dict:
-        return {"models": list(MODELS), "model": DEFAULT_MODEL, "language": DEFAULT_LANGUAGE}
+        return {
+            "models": list(MODELS),
+            "model": DEFAULT_MODEL,
+            "languages": list(LANGUAGES),
+            "language": DEFAULT_LANGUAGE,
+        }
 
     @app.post("/api/transcribe")
     async def transcribe(
@@ -204,6 +210,9 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
             raise HTTPException(400, "El archivo de audio no tiene un nombre válido.")
         if Path(name).suffix.lower() not in AUDIO_EXTENSIONS:
             raise HTTPException(400, f"'{name}' no es un archivo de audio admitido.")
+        requested = language.strip().lower()
+        if requested not in ("", "auto") and requested not in LANGUAGES:
+            raise HTTPException(400, f"Idioma desconocido: '{language}'.")
         if not lock.acquire(blocking=False):
             raise HTTPException(409, "Ya hay una transcripción en marcha.")
         folder = Path(tempfile.mkdtemp())
@@ -218,11 +227,10 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
             shutil.rmtree(folder, ignore_errors=True)
             lock.release()
             raise
-        requested = language.strip()
         job = {
             "audio": str(path),
             "model": model,
-            "language": None if requested.lower() in ("", "auto") else requested,
+            "language": None if requested in ("", "auto") else requested,
             "title": title.strip() or None,
         }
         return TranscriptionStream(worker, job, path, lock.release)

@@ -131,6 +131,9 @@ def test_transcribe_rejects_bad_requests(client, record):
     assert post(client, "notas.txt").status_code == 400
     assert post(client, "..").status_code == 400
     assert post(client, model="huge").status_code == 400
+    unknown = post(client, language="klingon")
+    assert unknown.status_code == 400
+    assert unknown.json()["detail"] == "Idioma desconocido: 'klingon'."
     assert recorded(record, "audio") == []
 
 
@@ -185,7 +188,12 @@ def test_a_worker_that_cannot_start_is_tried_again(tmp_path, record):
 def test_options_returns_models_and_defaults(client):
     response = client.get("/api/options")
     assert response.status_code == 200
-    assert response.json() == {"models": list(MODELS), "model": DEFAULT_MODEL, "language": DEFAULT_LANGUAGE}
+    options = response.json()
+    assert options["models"] == list(MODELS)
+    assert options["model"] == DEFAULT_MODEL
+    assert options["language"] == DEFAULT_LANGUAGE
+    assert len(options["languages"]) == 100
+    assert {"es", "en", "ca", "eu", "gl"} <= set(options["languages"])
 
 
 def test_transcribe_deletes_the_temporary_folder(client, record):
@@ -204,6 +212,13 @@ def test_transcribe_keeps_the_audio_inside_the_temporary_folder(client, record):
 def test_transcribe_checks_last_modified_only_when_given(client):
     assert events(post(client))[-1]["type"] == "done"
     assert post(client, last_modified="abc").status_code == 422
+
+
+def test_transcribe_accepts_language_codes_in_any_case(client, record):
+    assert events(post(client, language="CA"))[-1]["type"] == "done"
+    assert recorded(record, "audio")[-1]["language"] == "ca"
+    assert "detecting" in stages(events(post(client, language="Auto")))
+    assert recorded(record, "audio")[-1]["language"] is None
 
 
 def test_transcribe_passes_title_and_language(client, record):

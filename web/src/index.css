@@ -89,6 +89,9 @@ input::placeholder {
 }
 
 button {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
   justify-self: start;
   cursor: pointer;
   text-transform: uppercase;
@@ -103,6 +106,27 @@ button:not(:disabled):hover {
 :disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.transcript {
+  margin-top: 2rem;
+  padding: 1rem;
+  border: 1px solid var(--text);
+}
+
+.transcript p {
+  display: flex;
+  gap: 1rem;
+}
+
+.transcript p:last-child {
+  margin-bottom: 0;
+}
+
+.transcript time {
+  flex-shrink: 0;
+  opacity: 0.6;
+  font-variant-numeric: tabular-nums;
 }
 
 .status {

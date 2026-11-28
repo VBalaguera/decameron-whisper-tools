@@ -1,7 +1,28 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type FormEvent } from 'react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { AlertCircleIcon, Cancel01Icon, Download04Icon, FileMusicIcon, Loading03Icon } from '@hugeicons/core-free-icons'
+import {
+  AlertCircleIcon,
+  Cancel01Icon,
+  Delete02Icon,
+  Download04Icon,
+  FileMusicIcon,
+  Loading03Icon,
+} from '@hugeicons/core-free-icons'
 import LanguagePicker, { type Choice } from './LanguagePicker'
+import {
+  addFiles,
+  addSegment,
+  cancelWorking,
+  isRunnable,
+  nextToRun,
+  pdfName,
+  removeItem,
+  setState,
+  startItem,
+  type Item,
+  type Segment,
+  type Stage,
+} from './queue'
 
 type Language = { code: string; name: string }
 
@@ -22,33 +43,19 @@ function languageChoices(languages: Language[]): Choice[] {
   return [{ code: 'auto', name: 'Detectar automáticamente' }, ...first, ...rest]
 }
 
-type Segment = { start: string; end: string; text: string }
-
-type Stage = 'loading' | 'detecting' | 'transcribing'
-
 const STAGES: Record<Stage, string> = {
   loading: 'Cargando el modelo...',
   detecting: 'Detectando el idioma...',
   transcribing: 'Transcribiendo... Con audios largos o modelos grandes puede tardar varios minutos.',
 }
 
+const LOST = 'Se ha perdido la conexión con el servidor.'
+
 type Event =
   | { type: 'status'; stage: Stage }
   | ({ type: 'segment' } & Segment)
   | { type: 'done'; pdf: string }
   | { type: 'error'; message: string }
-
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'working'; stage: Stage | null }
-  | { kind: 'done'; url: string; name: string }
-  | { kind: 'cancelled' }
-  | { kind: 'error'; message: string }
-
-function pdfName(audio: File) {
-  const dot = audio.name.lastIndexOf('.')
-  return `${dot > 0 ? audio.name.slice(0, dot) : audio.name}.pdf`
-}
 
 function pdfBlob(base64: string) {
   return new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], { type: 'application/pdf' })
@@ -75,15 +82,40 @@ async function errorMessage(response: Response): Promise<string> {
   return typeof body?.detail === 'string' ? body.detail : `Error ${response.status}`
 }
 
+function revoke(item: Item) {
+  if (item.state.kind === 'done') URL.revokeObjectURL(item.state.url)
+}
+
+function Transcript({ segments }: { segments: Segment[] }) {
+  return (
+    <div className="transcript">
+      {segments.map((segment, index) => (
+        <p key={index}>
+          <time>{segment.start}</time>
+          <span>{segment.text}</span>
+        </p>
+      ))}
+    </div>
+  )
+}
+
 function App() {
   const [options, setOptions] = useState<Options | null>(null)
-  const [audio, setAudio] = useState<File | null>(null)
+  const [items, setItems] = useState<Item[]>([])
   const [model, setModel] = useState('')
   const [language, setLanguage] = useState('')
   const [title, setTitle] = useState('')
-  const [status, setStatus] = useState<Status>({ kind: 'idle' })
-  const [segments, setSegments] = useState<Segment[]>([])
+  const [running, setRunning] = useState(false)
+  const [dragging, setDragging] = useState(false)
+  const [notice, setNotice] = useState('')
+  const current = useRef<Item[]>([])
+  const lastId = useRef(0)
   const controller = useRef<AbortController | null>(null)
+
+  function change(update: (items: Item[]) => Item[]) {
+    current.current = update(current.current)
+    setItems(current.current)
+  }
 
   useEffect(() => {
     fetch('/api/options')
@@ -93,91 +125,134 @@ function App() {
         setModel(data.model)
         setLanguage(data.language)
       })
-      .catch(() => setStatus({ kind: 'error', message: 'No se puede conectar con el servidor. ¿Está en marcha decameron-web?' }))
+      .catch(() => setNotice('No se puede conectar con el servidor. ¿Está en marcha decameron-web?'))
   }, [])
 
   useEffect(() => {
+    const ignore = (event: globalThis.DragEvent) => event.preventDefault()
+    window.addEventListener('dragover', ignore)
+    window.addEventListener('drop', ignore)
     return () => {
-      if (status.kind === 'done') URL.revokeObjectURL(status.url)
+      window.removeEventListener('dragover', ignore)
+      window.removeEventListener('drop', ignore)
     }
-  }, [status])
+  }, [])
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (!audio) return
+  function add(files: FileList | null) {
+    if (!files) return
+    change((items) => addFiles(items, Array.from(files), () => ++lastId.current))
+  }
+
+  function remove(item: Item) {
+    revoke(item)
+    change((items) => removeItem(items, item.id))
+  }
+
+  function clear() {
+    current.current.forEach(revoke)
+    change(() => [])
+  }
+
+  async function transcribe(item: Item, signal: AbortSignal) {
     const form = new FormData()
-    form.append('audio', audio)
+    form.append('audio', item.file)
     form.append('model', model)
     form.append('language', language)
-    form.append('title', title)
-    form.append('last_modified', String(audio.lastModified))
-    controller.current = new AbortController()
-    const signal = controller.current.signal
-    setSegments([])
-    setStatus({ kind: 'working', stage: null })
+    form.append('title', current.current.length === 1 ? title : '')
+    form.append('last_modified', String(item.file.lastModified))
+    change((items) => startItem(items, item.id))
     try {
       const response = await fetch('/api/transcribe', { method: 'POST', body: form, signal })
       if (!response.ok || !response.body) {
-        setStatus({ kind: 'error', message: await errorMessage(response) })
+        const message = await errorMessage(response)
+        change((items) => setState(items, item.id, { kind: 'error', message }))
         return
       }
       for await (const event of readEvents(response.body)) {
         if (signal.aborted) return
         if (event.type === 'status') {
-          setStatus({ kind: 'working', stage: event.stage })
+          change((items) => setState(items, item.id, { kind: 'working', stage: event.stage }))
         } else if (event.type === 'segment') {
-          setSegments((previous) => [...previous, { start: event.start, end: event.end, text: event.text }])
+          change((items) => addSegment(items, item.id, { start: event.start, end: event.end, text: event.text }))
         } else if (event.type === 'done') {
-          setStatus({ kind: 'done', url: URL.createObjectURL(pdfBlob(event.pdf)), name: pdfName(audio) })
+          const done = { kind: 'done' as const, url: URL.createObjectURL(pdfBlob(event.pdf)), name: pdfName(item.file) }
+          change((items) => setState(items, item.id, done))
           return
         } else {
-          setStatus({ kind: 'error', message: event.message })
+          change((items) => setState(items, item.id, { kind: 'error', message: event.message }))
           return
         }
       }
-      setStatus({ kind: 'error', message: 'Se ha perdido la conexión con el servidor.' })
+      change((items) => setState(items, item.id, { kind: 'error', message: LOST }))
     } catch {
-      if (signal.aborted) {
-        setStatus({ kind: 'cancelled' })
-      } else {
-        setStatus({ kind: 'error', message: 'Se ha perdido la conexión con el servidor.' })
+      if (!signal.aborted) change((items) => setState(items, item.id, { kind: 'error', message: LOST }))
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault()
+    controller.current = new AbortController()
+    const signal = controller.current.signal
+    setRunning(true)
+    try {
+      let item = nextToRun(current.current)
+      while (item && !signal.aborted) {
+        await transcribe(item, signal)
+        item = nextToRun(current.current)
       }
     } finally {
       controller.current = null
+      setRunning(false)
     }
   }
 
   function cancel() {
-    setStatus({ kind: 'cancelled' })
+    change(cancelWorking)
     controller.current?.abort()
   }
 
-  const working = status.kind === 'working'
+  function drop(event: DragEvent) {
+    event.preventDefault()
+    setDragging(false)
+    if (!running) add(event.dataTransfer.files)
+  }
+
   const languages = useMemo(() => languageChoices(options?.languages ?? []), [options])
+  const pending = items.filter(isRunnable).length
 
   return (
-    <main>
+    <main
+      onDragOver={(event) => {
+        event.preventDefault()
+        if (!running) setDragging(true)
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false)
+      }}
+      onDrop={drop}
+    >
       <h1>Decameron</h1>
-      <p>Transcribe un audio con Whisper en tu ordenador y descárgalo como PDF en párrafos.</p>
+      <p>Transcribe audios con Whisper en tu ordenador y descárgalos como PDF en párrafos.</p>
 
       <form onSubmit={submit}>
-        <label className="file">
+        <label className={dragging ? 'file dragging' : 'file'}>
           <HugeiconsIcon icon={FileMusicIcon} size={20} />
-          <span>{audio ? audio.name : 'Elige un archivo de audio'}</span>
+          <span>{items.length ? 'Añade más audios: elígelos o arrástralos aquí' : 'Elige o arrastra aquí uno o varios audios'}</span>
           <input
             type="file"
             accept="audio/*,video/*"
-            disabled={working}
+            multiple
+            disabled={running}
             onChange={(event) => {
-              setAudio(event.target.files?.[0] ?? null)
-              setStatus({ kind: 'idle' })
+              add(event.target.files)
+              event.target.value = ''
             }}
           />
         </label>
 
         <label>
           Modelo
-          <select value={model} disabled={working || !options} onChange={(event) => setModel(event.target.value)}>
+          <select value={model} disabled={running || !options} onChange={(event) => setModel(event.target.value)}>
             {options?.models.map((name) => (
               <option key={name} value={name}>
                 {name}
@@ -192,70 +267,107 @@ function App() {
             id="language"
             choices={languages}
             value={language}
-            disabled={working || !options}
+            disabled={running || !options}
             onChange={setLanguage}
           />
         </div>
 
-        <label>
-          Título
-          <input
-            value={title}
-            disabled={working}
-            placeholder={audio ? pdfName(audio).slice(0, -4) : 'El nombre del audio'}
-            onChange={(event) => setTitle(event.target.value)}
-          />
-        </label>
-
-        {working ? (
-          <button key="cancel" type="button" onClick={cancel}>
-            <HugeiconsIcon icon={Cancel01Icon} size={20} />
-            <span>Cancelar</span>
-          </button>
-        ) : (
-          <button key="submit" type="submit" disabled={!audio || !options}>
-            Transcribir
-          </button>
+        {items.length <= 1 && (
+          <label>
+            Título
+            <input
+              value={title}
+              disabled={running}
+              placeholder={items.length ? pdfName(items[0].file).slice(0, -4) : 'El nombre del audio'}
+              onChange={(event) => setTitle(event.target.value)}
+            />
+          </label>
         )}
+
+        <div className="actions">
+          {running ? (
+            <button key="cancel" type="button" onClick={cancel}>
+              <HugeiconsIcon icon={Cancel01Icon} size={20} />
+              <span>Cancelar</span>
+            </button>
+          ) : (
+            <button key="submit" type="submit" disabled={!pending || !options}>
+              {pending > 1 ? `Transcribir ${pending} audios` : 'Transcribir'}
+            </button>
+          )}
+          {!running && items.length > 0 && (
+            <button key="clear" type="button" className="quiet" onClick={clear}>
+              Vaciar lista
+            </button>
+          )}
+        </div>
       </form>
 
-      {segments.length > 0 && (
-        <div className="transcript">
-          {segments.map((segment, index) => (
-            <p key={index}>
-              <time>{segment.start}</time>
-              <span>{segment.text}</span>
-            </p>
-          ))}
-        </div>
+      {notice && (
+        <p className="notice">
+          <HugeiconsIcon icon={AlertCircleIcon} size={20} />
+          <span>{notice}</span>
+        </p>
       )}
 
-      <section className="status" aria-live="polite">
-        {status.kind === 'working' && (
-          <p>
-            <HugeiconsIcon icon={Loading03Icon} size={20} className="spin" />
-            <span>{status.stage ? STAGES[status.stage] : 'Preparando la transcripción...'}</span>
-          </p>
-        )}
-        {status.kind === 'done' && (
-          <a href={status.url} download={status.name}>
-            <HugeiconsIcon icon={Download04Icon} size={20} />
-            <span>Descargar {status.name}</span>
-          </a>
-        )}
-        {status.kind === 'cancelled' && (
-          <p>
-            <HugeiconsIcon icon={Cancel01Icon} size={20} />
-            <span>Transcripción cancelada.</span>
-          </p>
-        )}
-        {status.kind === 'error' && (
-          <p>
-            <HugeiconsIcon icon={AlertCircleIcon} size={20} />
-            <span>{status.message}</span>
-          </p>
-        )}
-      </section>
+      {items.length > 0 && (
+        <ol className="queue" aria-live="polite">
+          {items.map((item) => (
+            <li key={item.id} className="item">
+              <div className="item-head">
+                <span className="item-name">{item.file.name}</span>
+                {item.state.kind !== 'working' && (
+                  <button
+                    type="button"
+                    className="icon"
+                    aria-label={`Quitar ${item.file.name}`}
+                    title="Quitar de la lista"
+                    onClick={() => remove(item)}
+                  >
+                    <HugeiconsIcon icon={Delete02Icon} size={18} />
+                  </button>
+                )}
+              </div>
+              <div className="item-state">
+                {item.state.kind === 'pending' && <span>En cola</span>}
+                {item.state.kind === 'working' && (
+                  <>
+                    <HugeiconsIcon icon={Loading03Icon} size={20} className="spin" />
+                    <span>{item.state.stage ? STAGES[item.state.stage] : 'Preparando la transcripción...'}</span>
+                  </>
+                )}
+                {item.state.kind === 'done' && (
+                  <a href={item.state.url} download={item.state.name}>
+                    <HugeiconsIcon icon={Download04Icon} size={20} />
+                    <span>Descargar {item.state.name}</span>
+                  </a>
+                )}
+                {item.state.kind === 'cancelled' && (
+                  <>
+                    <HugeiconsIcon icon={Cancel01Icon} size={20} />
+                    <span>Cancelado. Volverá a transcribirse con el resto de la cola.</span>
+                  </>
+                )}
+                {item.state.kind === 'error' && (
+                  <>
+                    <HugeiconsIcon icon={AlertCircleIcon} size={20} />
+                    <span>{item.state.message}</span>
+                  </>
+                )}
+              </div>
+              {item.segments.length > 0 &&
+                (item.state.kind === 'working' ? (
+                  <Transcript segments={item.segments} />
+                ) : (
+                  <details>
+                    <summary>Ver el texto</summary>
+                    <Transcript segments={item.segments} />
+                  </details>
+                ))}
+            </li>
+          ))}
+        </ol>
+      )}
 
       <footer>Decameron 0.2.0</footer>
     </main>

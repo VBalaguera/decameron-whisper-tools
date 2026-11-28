@@ -73,7 +73,7 @@ Supported audio formats: mp3, m4a, wav, flac, ogg, opus, aac, wma, aiff, webm, m
 
 ### Web page
 
-The web page transcribes one audio at a time and gives you the PDF to download. It has two parts that run on your computer: a server, `decameron-web`, which runs Whisper, and the page itself, in the `web` folder.
+The web page transcribes one or several audios, one after another, and gives you a PDF of each to download. It has two parts that run on your computer: a server, `decameron-web`, which runs Whisper, and the page itself, in the `web` folder.
 
 Install them once:
 
@@ -95,13 +95,15 @@ And the page in another one, from the `web` folder:
 npm run dev
 ```
 
-Open http://localhost:5173, choose an audio file, the model, the language (any of the 100 that Whisper supports, or **Detectar automáticamente** to let Whisper detect it; type part of its name to find it) and, if you want, a title, and press **Transcribir**. The text appears on the page as Whisper recognises it, each segment with its time in the audio. When the PDF is ready, a link to download it appears below the text. **Cancelar** stops the transcription at any moment. While there is no text yet, the page says what is happening: loading the model, detecting the language or transcribing.
+Open http://localhost:5173 and choose one or several audio files, or drag them onto the page. They go into a list, and you can add more or remove any that has not started. Choose the model and the language (any of the 100 that Whisper supports, or **Detectar automáticamente** to let Whisper detect it; type part of its name to find it), which apply to every audio in the list. With a single audio you can also give the PDF a title; with several, each PDF takes the name of its audio. Then press **Transcribir**.
+
+The audios are transcribed one after another. For the one in progress, the page says what is happening (loading the model, detecting the language or transcribing) and shows the text as Whisper recognises it, each segment with its time in the audio. When an audio is finished, its row shows a link to download its PDF and keeps its text folded. If an audio fails or has no speech, its row says why and the list goes on with the next one. **Cancelar** stops the audio in progress and the rest of the list; they stay in the list and are transcribed the next time you press **Transcribir**. **Vaciar lista** empties it.
 
 When it starts, the server loads the default model, and it keeps the last model used in memory, so the next transcription starts right away. Choosing another model replaces it.
 
 The PDF is the same as the one the command makes, with the same header and the audio file's own date. The server keeps nothing: it saves the audio and the PDF in a temporary folder and deletes them as soon as it has sent the PDF or the transcription is cancelled.
 
-The server only accepts connections from your own computer (`127.0.0.1`, port 8000), and it transcribes one audio at a time: if one is already running, the page says so.
+The server only accepts connections from your own computer (`127.0.0.1`, port 8000), and it transcribes one audio at a time: the page sends them one by one, and if a transcription is already running in another tab, the page says so.
 
 ### Tests
 
@@ -114,6 +116,7 @@ To check the web page, from the `web` folder:
 
 ```bash
 npm run lint
+npm test
 npm run build
 ```
 
@@ -188,7 +191,7 @@ Formatos de audio admitidos: mp3, m4a, wav, flac, ogg, opus, aac, wma, aiff, web
 
 ### Página web
 
-La página web transcribe un audio cada vez y te da el PDF para descargarlo. Tiene dos partes que se ejecutan en tu ordenador: un servidor, `decameron-web`, que ejecuta Whisper, y la página, en la carpeta `web`.
+La página web transcribe uno o varios audios, uno detrás de otro, y te da el PDF de cada uno para descargarlo. Tiene dos partes que se ejecutan en tu ordenador: un servidor, `decameron-web`, que ejecuta Whisper, y la página, en la carpeta `web`.
 
 Se instalan una sola vez:
 
@@ -210,13 +213,15 @@ Y la página en otra, desde la carpeta `web`:
 npm run dev
 ```
 
-Abre http://localhost:5173, elige un archivo de audio, el modelo, el idioma (cualquiera de los 100 que admite Whisper, o **Detectar automáticamente** para que lo detecte Whisper; escribe parte de su nombre para encontrarlo) y, si quieres, un título, y pulsa **Transcribir**. El texto aparece en la página a medida que Whisper lo reconoce, cada segmento con su momento en el audio. Cuando el PDF está listo, aparece debajo del texto un enlace para descargarlo. **Cancelar** detiene la transcripción en cualquier momento. Mientras aún no hay texto, la página indica qué está haciendo: cargar el modelo, detectar el idioma o transcribir.
+Abre http://localhost:5173 y elige uno o varios archivos de audio, o arrástralos a la página. Van a una lista, a la que puedes añadir más y de la que puedes quitar los que no hayan empezado. Elige el modelo y el idioma (cualquiera de los 100 que admite Whisper, o **Detectar automáticamente** para que lo detecte Whisper; escribe parte de su nombre para encontrarlo), que valen para todos los audios de la lista. Con un solo audio también puedes darle un título al PDF; con varios, cada PDF lleva el nombre de su audio. Después pulsa **Transcribir**.
+
+Los audios se transcriben uno detrás de otro. Del que está en marcha, la página indica qué está haciendo (cargar el modelo, detectar el idioma o transcribir) y muestra el texto a medida que Whisper lo reconoce, cada segmento con su momento en el audio. Cuando un audio termina, su fila muestra un enlace para descargar su PDF y guarda su texto plegado. Si un audio falla o no tiene voz, su fila dice por qué y la lista sigue con el siguiente. **Cancelar** detiene el audio en marcha y el resto de la lista; se quedan en ella y se transcriben la próxima vez que pulses **Transcribir**. **Vaciar lista** la deja vacía.
 
 Al arrancar, el servidor carga el modelo por defecto y mantiene en memoria el último que se ha usado, así la siguiente transcripción empieza en el acto. Si eliges otro modelo, lo sustituye.
 
 El PDF es el mismo que crea el comando, con la misma cabecera y la fecha propia del audio. El servidor no conserva nada: guarda el audio y el PDF en una carpeta temporal y los borra en cuanto ha enviado el PDF o se cancela la transcripción.
 
-El servidor solo acepta conexiones desde tu propio ordenador (`127.0.0.1`, puerto 8000) y transcribe un audio cada vez: si ya hay uno en marcha, la página lo indica.
+El servidor solo acepta conexiones desde tu propio ordenador (`127.0.0.1`, puerto 8000) y transcribe un audio cada vez: la página se los envía de uno en uno y, si ya hay una transcripción en marcha en otra pestaña, lo indica.
 
 ### Pruebas
 
@@ -229,5 +234,6 @@ Para comprobar la página web, desde la carpeta `web`:
 
 ```bash
 npm run lint
+npm test
 npm run build
 ```

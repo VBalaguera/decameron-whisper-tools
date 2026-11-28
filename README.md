@@ -50,7 +50,7 @@ When it finishes, the transcript is saved as a PDF next to the audio, with the s
 
 If the PDF already exists, the command asks whether to overwrite it before transcribing. If you answer no, or if it is not run from an interactive terminal, that audio is skipped.
 
-The PDF opens with a header: the title (the audio file name without its extension, unless you pass `--title`) and a short record with the audio file name, the audio file's date, the date of the transcription, the model and the language.
+The PDF opens with a header: the title (the audio file name without its extension, unless you pass `--title`) and a short record with the audio file name, the audio file's date, the date of the transcription, the model and the language, written by its name in Spanish (`español`, or `inglés (detectado)` when Whisper detected it).
 
 Several files at once:
 
@@ -95,11 +95,13 @@ And the page in another one, from the `web` folder:
 npm run dev
 ```
 
-Open http://localhost:5173, choose an audio file, the model, the language and, if you want, a title, and press **Transcribir**. The page shows that it is working until the PDF is ready, and then a link to download it. Each segment is printed in the server's terminal as Whisper recognises it, just like with the command.
+Open http://localhost:5173, choose an audio file, the model, the language (any of the 100 that Whisper supports, or **Detectar automáticamente** to let Whisper detect it; type part of its name to find it) and, if you want, a title, and press **Transcribir**. The text appears on the page as Whisper recognises it, each segment with its time in the audio. When the PDF is ready, a link to download it appears below the text. **Cancelar** stops the transcription at any moment. While there is no text yet, the page says what is happening: loading the model, detecting the language or transcribing.
 
-The PDF is the same as the one the command makes, with the same header and the audio file's own date. The server keeps nothing: it saves the audio and the PDF in a temporary folder and deletes them as soon as it has sent the PDF.
+When it starts, the server loads the default model, and it keeps the last model used in memory, so the next transcription starts right away. Choosing another model replaces it.
 
-The server only accepts connections from your own computer (`127.0.0.1`, port 8000), and it transcribes one audio at a time.
+The PDF is the same as the one the command makes, with the same header and the audio file's own date. The server keeps nothing: it saves the audio and the PDF in a temporary folder and deletes them as soon as it has sent the PDF or the transcription is cancelled.
+
+The server only accepts connections from your own computer (`127.0.0.1`, port 8000), and it transcribes one audio at a time: if one is already running, the page says so.
 
 ### Tests
 
@@ -163,7 +165,7 @@ Al terminar, la transcripción se guarda en un PDF junto al audio, con el mismo 
 
 Si el PDF ya existe, el comando pregunta si quieres sobrescribirlo antes de transcribir. Si respondes que no, o si no se ejecuta desde una terminal interactiva, se salta ese audio.
 
-El PDF empieza con una cabecera: el título (el nombre del audio sin la extensión, salvo que pases `--title`) y una ficha con el nombre del archivo, la fecha del audio, la fecha de la transcripción, el modelo y el idioma.
+El PDF empieza con una cabecera: el título (el nombre del audio sin la extensión, salvo que pases `--title`) y una ficha con el nombre del archivo, la fecha del audio, la fecha de la transcripción, el modelo y el idioma, con su nombre en español (`español`, o `inglés (detectado)` si lo ha detectado Whisper).
 
 Varios archivos a la vez:
 
@@ -208,11 +210,13 @@ Y la página en otra, desde la carpeta `web`:
 npm run dev
 ```
 
-Abre http://localhost:5173, elige un archivo de audio, el modelo, el idioma y, si quieres, un título, y pulsa **Transcribir**. La página indica que está trabajando hasta que el PDF está listo y después muestra un enlace para descargarlo. Cada segmento aparece en la terminal del servidor en cuanto Whisper lo reconoce, igual que con el comando.
+Abre http://localhost:5173, elige un archivo de audio, el modelo, el idioma (cualquiera de los 100 que admite Whisper, o **Detectar automáticamente** para que lo detecte Whisper; escribe parte de su nombre para encontrarlo) y, si quieres, un título, y pulsa **Transcribir**. El texto aparece en la página a medida que Whisper lo reconoce, cada segmento con su momento en el audio. Cuando el PDF está listo, aparece debajo del texto un enlace para descargarlo. **Cancelar** detiene la transcripción en cualquier momento. Mientras aún no hay texto, la página indica qué está haciendo: cargar el modelo, detectar el idioma o transcribir.
 
-El PDF es el mismo que crea el comando, con la misma cabecera y la fecha propia del audio. El servidor no conserva nada: guarda el audio y el PDF en una carpeta temporal y los borra en cuanto ha enviado el PDF.
+Al arrancar, el servidor carga el modelo por defecto y mantiene en memoria el último que se ha usado, así la siguiente transcripción empieza en el acto. Si eliges otro modelo, lo sustituye.
 
-El servidor solo acepta conexiones desde tu propio ordenador (`127.0.0.1`, puerto 8000) y transcribe un audio cada vez.
+El PDF es el mismo que crea el comando, con la misma cabecera y la fecha propia del audio. El servidor no conserva nada: guarda el audio y el PDF en una carpeta temporal y los borra en cuanto ha enviado el PDF o se cancela la transcripción.
+
+El servidor solo acepta conexiones desde tu propio ordenador (`127.0.0.1`, puerto 8000) y transcribe un audio cada vez: si ya hay uno en marcha, la página lo indica.
 
 ### Pruebas
 

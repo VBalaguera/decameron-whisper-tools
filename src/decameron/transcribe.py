@@ -12,6 +12,7 @@ from decameron.engine import (
     WhisperEngine,
     default_prompt,
 )
+from decameron.languages import language_name
 from decameron.paragraphs import paragraphs_from_segments
 from decameron.pdf import save_pdf
 
@@ -68,7 +69,7 @@ def confirm_overwrite(path: Path) -> bool:
 
 
 def language_label(requested: str | None, detected: str) -> str:
-    return requested if requested else f"{detected} (detectado)"
+    return language_name(requested) if requested else f"{language_name(detected)} (detectado)"
 
 
 def pdf_details(audio: Path, model: str, language: str) -> list[tuple[str, str]]:

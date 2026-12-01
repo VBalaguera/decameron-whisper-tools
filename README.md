@@ -99,6 +99,8 @@ Open http://localhost:5173 and choose one or several audio files, or drag them o
 
 The audios are transcribed one after another. For the one in progress, the page says what is happening (loading the model, detecting the language or transcribing) and shows the text as Whisper recognises it, each segment with its time in the audio. When an audio is finished, its row shows a link to download its PDF and keeps its text folded. If an audio fails or has no speech, its row says why and the list goes on with the next one. **Cancelar** stops the audio in progress and the rest of the list; they stay in the list and are transcribed the next time you press **Transcribir**. **Vaciar lista** empties it.
 
+Once two or more PDFs are finished, **Descargar todos** downloads them together in one zip file named after the day's date, such as `decameron-2026-11-30.zip`. The button is enabled once every audio in the list has been transcribed. If two audios from different folders have the same name, the second PDF goes in the zip as `nota (2).pdf`.
+
 When it starts, the server loads the default model, and it keeps the last model used in memory, so the next transcription starts right away. Choosing another model replaces it.
 
 The PDF is the same as the one the command makes, with the same header and the audio file's own date. The server keeps nothing: it saves the audio and the PDF in a temporary folder and deletes them as soon as it has sent the PDF or the transcription is cancelled.
@@ -216,6 +218,8 @@ npm run dev
 Abre http://localhost:5173 y elige uno o varios archivos de audio, o arrástralos a la página. Van a una lista, a la que puedes añadir más y de la que puedes quitar los que no hayan empezado. Elige el modelo y el idioma (cualquiera de los 100 que admite Whisper, o **Detectar automáticamente** para que lo detecte Whisper; escribe parte de su nombre para encontrarlo), que valen para todos los audios de la lista. Con un solo audio también puedes darle un título al PDF; con varios, cada PDF lleva el nombre de su audio. Después pulsa **Transcribir**.
 
 Los audios se transcriben uno detrás de otro. Del que está en marcha, la página indica qué está haciendo (cargar el modelo, detectar el idioma o transcribir) y muestra el texto a medida que Whisper lo reconoce, cada segmento con su momento en el audio. Cuando un audio termina, su fila muestra un enlace para descargar su PDF y guarda su texto plegado. Si un audio falla o no tiene voz, su fila dice por qué y la lista sigue con el siguiente. **Cancelar** detiene el audio en marcha y el resto de la lista; se quedan en ella y se transcriben la próxima vez que pulses **Transcribir**. **Vaciar lista** la deja vacía.
+
+Cuando hay dos o más PDF terminados, **Descargar todos** los descarga juntos en un solo archivo zip con la fecha del día, como `decameron-2026-11-30.zip`. El botón se activa cuando todos los audios de la lista se han transcrito. Si dos audios de carpetas distintas se llaman igual, el segundo PDF entra en el zip como `nota (2).pdf`.
 
 Al arrancar, el servidor carga el modelo por defecto y mantiene en memoria el último que se ha usado, así la siguiente transcripción empieza en el acto. Si eliges otro modelo, lo sustituye.
 

@@ -5,7 +5,7 @@ export type Segment = { start: string; end: string; text: string }
 export type ItemState =
   | { kind: 'pending' }
   | { kind: 'working'; stage: Stage | null }
-  | { kind: 'done'; url: string; name: string }
+  | { kind: 'done'; url: string; name: string; pdf: Blob }
   | { kind: 'cancelled' }
   | { kind: 'error'; message: string }
 

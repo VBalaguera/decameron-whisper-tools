@@ -48,7 +48,7 @@ describe('addFiles', () => {
 describe('nextToRun', () => {
   it('takes the first pending or cancelled audio and skips the rest', () => {
     let items = queueOf('uno.m4a', 'dos.m4a', 'tres.m4a', 'cuatro.m4a')
-    items = setState(items, 1, { kind: 'done', url: 'blob:1', name: 'uno.pdf' })
+    items = setState(items, 1, { kind: 'done', url: 'blob:1', name: 'uno.pdf', pdf: new Blob() })
     items = setState(items, 2, { kind: 'error', message: 'No se ha encontrado voz.' })
     expect(nextToRun(items)?.file.name).toBe('tres.m4a')
     items = setState(items, 3, { kind: 'working', stage: null })
@@ -57,7 +57,7 @@ describe('nextToRun', () => {
   })
 
   it('finds nothing when every audio has finished', () => {
-    const items = setState(queueOf('uno.m4a'), 1, { kind: 'done', url: 'blob:1', name: 'uno.pdf' })
+    const items = setState(queueOf('uno.m4a'), 1, { kind: 'done', url: 'blob:1', name: 'uno.pdf', pdf: new Blob() })
     expect(nextToRun(items)).toBeUndefined()
   })
 })
@@ -85,7 +85,7 @@ describe('startItem and addSegment', () => {
 describe('cancelWorking', () => {
   it('cancels only the audio in progress and leaves the queue pending', () => {
     let items = queueOf('uno.m4a', 'dos.m4a', 'tres.m4a')
-    items = setState(items, 1, { kind: 'done', url: 'blob:1', name: 'uno.pdf' })
+    items = setState(items, 1, { kind: 'done', url: 'blob:1', name: 'uno.pdf', pdf: new Blob() })
     items = startItem(items, 2)
     items = cancelWorking(items)
     expect(items.map((item) => item.state.kind)).toEqual(['done', 'cancelled', 'pending'])

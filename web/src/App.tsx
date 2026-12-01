@@ -9,6 +9,7 @@ import {
   Loading03Icon,
 } from '@hugeicons/core-free-icons'
 import LanguagePicker, { type Choice } from './LanguagePicker'
+import { finishedPdfs, zipName, zipPdfs } from './download'
 import {
   addFiles,
   addSegment,
@@ -84,6 +85,15 @@ async function errorMessage(response: Response): Promise<string> {
 
 function revoke(item: Item) {
   if (item.state.kind === 'done') URL.revokeObjectURL(item.state.url)
+}
+
+function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = name
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
 function Transcript({ segments }: { segments: Segment[] }) {
@@ -175,7 +185,8 @@ function App() {
         } else if (event.type === 'segment') {
           change((items) => addSegment(items, item.id, { start: event.start, end: event.end, text: event.text }))
         } else if (event.type === 'done') {
-          const done = { kind: 'done' as const, url: URL.createObjectURL(pdfBlob(event.pdf)), name: pdfName(item.file) }
+          const pdf = pdfBlob(event.pdf)
+          const done = { kind: 'done' as const, url: URL.createObjectURL(pdf), name: pdfName(item.file), pdf }
           change((items) => setState(items, item.id, done))
           return
         } else {
@@ -211,6 +222,10 @@ function App() {
     controller.current?.abort()
   }
 
+  async function downloadAll() {
+    save(await zipPdfs(finishedPdfs(current.current)), zipName(new Date()))
+  }
+
   function drop(event: DragEvent) {
     event.preventDefault()
     setDragging(false)
@@ -219,6 +234,7 @@ function App() {
 
   const languages = useMemo(() => languageChoices(options?.languages ?? []), [options])
   const pending = items.filter(isRunnable).length
+  const finished = finishedPdfs(items).length
 
   return (
     <main
@@ -293,6 +309,12 @@ function App() {
           ) : (
             <button key="submit" type="submit" disabled={!pending || !options}>
               {pending > 1 ? `Transcribir ${pending} audios` : 'Transcribir'}
+            </button>
+          )}
+          {finished > 1 && (
+            <button key="download" type="button" disabled={running || pending > 0} onClick={downloadAll}>
+              <HugeiconsIcon icon={Download04Icon} size={20} />
+              <span>Descargar todos ({finished})</span>
             </button>
           )}
           {!running && items.length > 0 && (

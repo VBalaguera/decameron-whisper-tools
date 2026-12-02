@@ -83,21 +83,17 @@ cd web
 npm install
 ```
 
-Then, every time you want to use it, start the server in one terminal:
+Then, every time you want to use it, start both from the `web` folder, with the virtual environment active:
 
 ```bash
-decameron-web
+npm start
 ```
 
-And the page in another one, from the `web` folder:
-
-```bash
-npm run dev
-```
+It starts the server and the page together, and Ctrl+C stops both. You can also start them separately, in two terminals: `decameron-web` for the server and `npm run dev`, from the `web` folder, for the page.
 
 Open http://localhost:5173 and choose one or several audio files, or drag them onto the page. They go into a list, and you can add more or remove any that has not started. Choose the model and the language (any of the 100 that Whisper supports, or **Detectar automáticamente** to let Whisper detect it; type part of its name to find it), which apply to every audio in the list. With a single audio you can also give the PDF a title; with several, each PDF takes the name of its audio. Then press **Transcribir**.
 
-The audios are transcribed one after another. For the one in progress, the page says what is happening (loading the model, detecting the language or transcribing) and shows the text as Whisper recognises it, each segment with its time in the audio. When an audio is finished, its row shows a link to download its PDF and keeps its text folded. If an audio fails or has no speech, its row says why and the list goes on with the next one. **Cancelar** stops the audio in progress and the rest of the list; they stay in the list and are transcribed the next time you press **Transcribir**. **Vaciar lista** empties it.
+The audios are transcribed one after another. For the one in progress, the page says what is happening (loading the model, detecting the language or transcribing). The text Whisper recognises, each segment with its time in the audio, stays folded under **Ver el texto**, which you can open at any moment, also while the audio is being transcribed. When an audio is finished, its row shows a link to download its PDF. If an audio fails or has no speech, its row says why and the list goes on with the next one. **Cancelar** stops the audio in progress and the rest of the list; they stay in the list and are transcribed the next time you press **Transcribir**. **Vaciar lista** empties it.
 
 Once two or more PDFs are finished, **Descargar todos** downloads them together in one zip file named after the day's date, such as `decameron-2026-11-30.zip`. The button is enabled once every audio in the list has been transcribed. If two audios from different folders have the same name, the second PDF goes in the zip as `nota (2).pdf`.
 
@@ -203,21 +199,17 @@ cd web
 npm install
 ```
 
-Después, cada vez que quieras usarla, arranca el servidor en una terminal:
+Después, cada vez que quieras usarla, arranca las dos partes desde la carpeta `web`, con el entorno virtual activado:
 
 ```bash
-decameron-web
+npm start
 ```
 
-Y la página en otra, desde la carpeta `web`:
-
-```bash
-npm run dev
-```
+Arranca el servidor y la página a la vez, y Ctrl+C para los dos. También puedes arrancarlos por separado, en dos terminales: `decameron-web` para el servidor y `npm run dev`, desde la carpeta `web`, para la página.
 
 Abre http://localhost:5173 y elige uno o varios archivos de audio, o arrástralos a la página. Van a una lista, a la que puedes añadir más y de la que puedes quitar los que no hayan empezado. Elige el modelo y el idioma (cualquiera de los 100 que admite Whisper, o **Detectar automáticamente** para que lo detecte Whisper; escribe parte de su nombre para encontrarlo), que valen para todos los audios de la lista. Con un solo audio también puedes darle un título al PDF; con varios, cada PDF lleva el nombre de su audio. Después pulsa **Transcribir**.
 
-Los audios se transcriben uno detrás de otro. Del que está en marcha, la página indica qué está haciendo (cargar el modelo, detectar el idioma o transcribir) y muestra el texto a medida que Whisper lo reconoce, cada segmento con su momento en el audio. Cuando un audio termina, su fila muestra un enlace para descargar su PDF y guarda su texto plegado. Si un audio falla o no tiene voz, su fila dice por qué y la lista sigue con el siguiente. **Cancelar** detiene el audio en marcha y el resto de la lista; se quedan en ella y se transcriben la próxima vez que pulses **Transcribir**. **Vaciar lista** la deja vacía.
+Los audios se transcriben uno detrás de otro. Del que está en marcha, la página indica qué está haciendo (cargar el modelo, detectar el idioma o transcribir). El texto que reconoce Whisper, cada segmento con su momento en el audio, queda plegado en **Ver el texto**, que puedes abrir en cualquier momento, también mientras se transcribe. Cuando un audio termina, su fila muestra un enlace para descargar su PDF. Si un audio falla o no tiene voz, su fila dice por qué y la lista sigue con el siguiente. **Cancelar** detiene el audio en marcha y el resto de la lista; se quedan en ella y se transcriben la próxima vez que pulses **Transcribir**. **Vaciar lista** la deja vacía.
 
 Cuando hay dos o más PDF terminados, **Descargar todos** los descarga juntos en un solo archivo zip con la fecha del día, como `decameron-2026-11-30.zip`. El botón se activa cuando todos los audios de la lista se han transcrito. Si dos audios de carpetas distintas se llaman igual, el segundo PDF entra en el zip como `nota (2).pdf`.
 

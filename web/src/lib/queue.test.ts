@@ -11,16 +11,16 @@ import {
   type Item,
 } from './queue'
 
-function audio(name: string, size = 5) {
+const audio = (name: string, size = 5) => {
   return new File(['x'.repeat(size)], name, { lastModified: 1 })
 }
 
-function counter() {
+const counter = () => {
   let id = 0
   return () => ++id
 }
 
-function queueOf(...names: string[]): Item[] {
+const queueOf = (...names: string[]): Item[] => {
   return addFiles([], names.map((name) => audio(name)), counter())
 }
 

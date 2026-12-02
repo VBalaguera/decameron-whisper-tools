@@ -162,9 +162,9 @@ button:not(:disabled):hover {
 }
 
 .transcript {
-  margin-top: 2rem;
-  padding: 1rem;
-  border: 1px solid var(--text);
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--text);
 }
 
 .transcript p {
@@ -182,21 +182,85 @@ button:not(:disabled):hover {
   font-variant-numeric: tabular-nums;
 }
 
-.status {
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+button.quiet {
+  border-style: dashed;
+}
+
+button.icon {
+  flex-shrink: 0;
+  padding: 0.25rem;
+  border-color: transparent;
+}
+
+label.file.dragging {
+  border-style: solid;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
   margin-top: 2rem;
 }
 
-.status p,
-.status a {
+.queue {
+  display: grid;
+  gap: 1rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  padding: 1rem;
+  border: 1px solid var(--text);
+}
+
+.item-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.item-name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.item-state,
+.item-state a {
   display: flex;
   gap: 0.75rem;
   align-items: flex-start;
   color: var(--text);
 }
 
-.status svg {
+.item-state {
+  margin-top: 0.5rem;
+}
+
+.notice svg,
+.item-state svg {
   flex-shrink: 0;
   margin-top: 0.2rem;
+}
+
+details {
+  margin-top: 0.75rem;
+}
+
+summary {
+  cursor: pointer;
 }
 
 .spin {

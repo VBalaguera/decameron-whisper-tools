@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "decameron-whisper-tools"
-version = "0.2.0"
+version = "0.3.0"
 description = "Transcribe audio with Whisper and export the transcript as a PDF in paragraphs."
 readme = "README.md"
 requires-python = ">=3.10"

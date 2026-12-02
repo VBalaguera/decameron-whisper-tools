@@ -48,7 +48,7 @@ const App = () => {
 
       {!empty && <QueueList items={queue.items} remover={queue.remover} />}
 
-      <footer>Decameron 0.2.0</footer>
+      <footer>Decameron 0.3.0</footer>
     </main>
   )
 }

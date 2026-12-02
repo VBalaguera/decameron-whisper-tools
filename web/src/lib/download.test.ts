@@ -3,11 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { finishedPdfs, uniqueNames, zipName, zipPdfs } from './download'
 import { addFiles, setState, startItem } from './queue'
 
-function pdf(text: string) {
+const pdf = (text: string) => {
   return new Blob([text], { type: 'application/pdf' })
 }
 
-async function unzipped(zip: Blob) {
+const unzipped = async (zip: Blob) => {
   const files = unzipSync(new Uint8Array(await zip.arrayBuffer()))
   return Object.entries(files).map(([name, data]) => [name, new TextDecoder().decode(data)])
 }

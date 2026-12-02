@@ -3,11 +3,11 @@ import type { Item } from './queue'
 
 export type Pdf = { name: string; pdf: Blob }
 
-export function finishedPdfs(items: Item[]): Pdf[] {
+export const finishedPdfs = (items: Item[]): Pdf[] => {
   return items.flatMap((item) => (item.state.kind === 'done' ? [{ name: item.state.name, pdf: item.state.pdf }] : []))
 }
 
-export function uniqueNames(names: string[]): string[] {
+export const uniqueNames = (names: string[]): string[] => {
   const used = new Set<string>()
   return names.map((name) => {
     const dot = name.lastIndexOf('.')
@@ -20,7 +20,7 @@ export function uniqueNames(names: string[]): string[] {
   })
 }
 
-export async function zipPdfs(pdfs: Pdf[]): Promise<Blob> {
+export const zipPdfs = async (pdfs: Pdf[]): Promise<Blob> => {
   const names = uniqueNames(pdfs.map((pdf) => pdf.name))
   const files: Zippable = {}
   for (const [index, pdf] of pdfs.entries()) {
@@ -29,7 +29,7 @@ export async function zipPdfs(pdfs: Pdf[]): Promise<Blob> {
   return new Blob([zipSync(files)], { type: 'application/zip' })
 }
 
-export function zipName(date: Date) {
+export const zipName = (date: Date) => {
   const pad = (value: number) => String(value).padStart(2, '0')
   return `decameron-${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}.zip`
 }

@@ -1,0 +1,11 @@
+.notice {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  margin-top: 2rem;
+}
+
+.notice svg {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+}

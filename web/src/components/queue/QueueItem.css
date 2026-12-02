@@ -1,0 +1,31 @@
+.item {
+  padding: 1rem;
+  border: 1px solid var(--text);
+}
+
+.item-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.item-name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+button.icon {
+  flex-shrink: 0;
+  padding: 0.25rem;
+  border-color: transparent;
+}
+
+details {
+  margin-top: 0.75rem;
+}
+
+summary {
+  cursor: pointer;
+}

@@ -1,0 +1,26 @@
+label.file {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 1rem;
+  border: 1px dashed var(--text);
+  cursor: pointer;
+}
+
+label.file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+label.file:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+label.file.dragging {
+  border-style: solid;
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}

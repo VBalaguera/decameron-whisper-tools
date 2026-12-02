@@ -1,0 +1,32 @@
+.item-state,
+.item-state a {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  color: var(--text);
+}
+
+.item-state {
+  margin-top: 0.5rem;
+}
+
+.item-state svg {
+  flex-shrink: 0;
+  margin-top: 0.2rem;
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin {
+    animation: none;
+  }
+}

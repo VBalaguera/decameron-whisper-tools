@@ -3,13 +3,17 @@ import random
 from pypdf import PdfReader
 from whisper.tokenizer import LANGUAGES
 
+from conftest import SAMPLE_SEGMENTS
 from decameron import pdf
 from decameron.languages import LANGUAGE_NAMES
-from decameron.paragraphs import build_paragraphs, paragraph_spans, paragraphs_from_segments, sentence_ends
-from decameron.segments import spoken_words
+from decameron.paragraphs import (
+    build_paragraphs,
+    paragraph_spans,
+    paragraphs_from_segments,
+    sentence_ends,
+)
+from decameron.segments import spoken_words, timestamp
 from decameron.transcribe import confirm_overwrite, language_label, output_path
-
-from conftest import SAMPLE_SEGMENTS
 
 
 def test_sentence_ends_respects_ellipsis_pauses():
@@ -94,3 +98,10 @@ def test_language_label_uses_the_spanish_name():
     assert language_label("CA", "en") == "catalán"
     assert language_label(None, "en") == "inglés (detectado)"
     assert language_label("spanish", "es") == "spanish"
+
+
+def test_timestamp_matches_the_whisper_format():
+    assert timestamp(0) == "00:00.000"
+    assert timestamp(4.2) == "00:04.200"
+    assert timestamp(125.5) == "02:05.500"
+    assert timestamp(3723.5) == "01:02:03.500"

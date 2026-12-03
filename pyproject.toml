@@ -12,6 +12,7 @@ authors = [{ name = "VBalaguera" }]
 dependencies = [
     "openai-whisper>=20240930",
     "fpdf2>=2.8",
+    "numpy",
 ]
 
 [project.optional-dependencies]
@@ -30,3 +31,8 @@ packages = ["src/decameron"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: transcribes a real audio with the tiny model; run with pytest -m slow"]
+
+[tool.ruff]
+src = ["src", "tests"]

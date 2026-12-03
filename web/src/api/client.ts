@@ -1,7 +1,7 @@
 import { readEvents } from './ndjson'
-import type { Event, Options, TranscriptionRequest } from './types'
+import type { Event, Options, Segment, TranscriptionRequest } from './types'
 
-type ServerEvent = Exclude<Event, { type: 'done' }> | { type: 'done'; pdf: string }
+type ServerEvent = Exclude<Event, { type: 'done' }> | { type: 'done'; pdf: string; segments?: Segment[] }
 
 const errorMessage = async (response: Response): Promise<string> => {
   const body = await response.json().catch(() => null)
@@ -34,6 +34,6 @@ export const transcribeAudio = async (
     return
   }
   await readEvents<ServerEvent>(response.body, (event) => {
-    onEvent(event.type === 'done' ? { type: 'done', pdf: pdfBlob(event.pdf) } : event)
+    onEvent(event.type === 'done' ? { type: 'done', pdf: pdfBlob(event.pdf), segments: event.segments ?? [] } : event)
   })
 }

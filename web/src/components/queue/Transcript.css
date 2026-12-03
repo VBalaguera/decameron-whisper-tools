@@ -13,8 +13,23 @@
   margin-bottom: 0;
 }
 
+.transcript button.play {
+  flex-shrink: 0;
+  gap: 0.35rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.85em;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .transcript time {
   flex-shrink: 0;
   opacity: 0.6;
   font-variant-numeric: tabular-nums;
+}
+
+.transcript p.playing span {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
 }

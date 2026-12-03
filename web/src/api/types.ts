@@ -11,5 +11,5 @@ export type TranscriptionRequest = { audio: File; model: string; language: strin
 export type Event =
   | { type: 'status'; stage: Stage }
   | ({ type: 'segment' } & Segment)
-  | { type: 'done'; pdf: Blob }
+  | { type: 'done'; pdf: Blob; segments: Segment[] }
   | { type: 'error'; message: string }

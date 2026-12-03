@@ -6,6 +6,7 @@ export {
   nextToRun,
   pdfName,
   removeItem,
+  replaceSegments,
   setState,
   startItem,
   type Item,
@@ -15,3 +16,4 @@ export { finishedPdfs, zipName, zipPdfs } from './download'
 export { languageChoices, type Choice } from './languages'
 export { matching } from './languageSearch'
 export { saveFile } from './saveFile'
+export { toSeconds } from './timestamps'

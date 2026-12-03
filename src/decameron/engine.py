@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from decameron.pauses import snap_to_pauses
 from decameron.segments import Segment
 
 MODELS = ("tiny", "base", "small", "medium", "large-v3", "turbo")
@@ -51,16 +52,21 @@ class WhisperEngine:
         prompt: str | None = None,
         verbose: bool = False,
     ) -> Transcription:
+        import whisper
+
         whisper_model = self.load(model)
+        samples = whisper.load_audio(str(audio))
         result = whisper_model.transcribe(
-            str(audio),
+            samples,
             language=language or None,
             initial_prompt=prompt,
             fp16=whisper_model.device.type == "cuda",
             verbose=verbose,
+            word_timestamps=True,
         )
         segments = [
             Segment(round(piece["start"], 2), round(piece["end"], 2), piece["text"].strip())
             for piece in result["segments"]
         ]
-        return Transcription([segment for segment in segments if segment.text], result["language"])
+        spoken = [segment for segment in segments if segment.text]
+        return Transcription(snap_to_pauses(spoken, samples), result["language"])

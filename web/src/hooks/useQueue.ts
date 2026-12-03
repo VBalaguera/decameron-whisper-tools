@@ -9,6 +9,7 @@ import {
   nextToRun,
   pdfName,
   removeItem,
+  replaceSegments,
   saveFile,
   setState,
   startItem,
@@ -73,7 +74,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
         } else if (event.type === 'done') {
           ended = true
           const done = { kind: 'done' as const, url: URL.createObjectURL(event.pdf), name: pdfName(item.file), pdf: event.pdf }
-          change((items) => setState(items, item.id, done))
+          change((items) => replaceSegments(setState(items, item.id, done), item.id, event.segments))
         } else {
           ended = true
           change((items) => setState(items, item.id, { kind: 'error', message: event.message }))

@@ -9,6 +9,7 @@ from decameron.engine import (
     DEFAULT_LANGUAGE,
     DEFAULT_MODEL,
     MODELS,
+    Transcription,
     WhisperEngine,
     default_prompt,
 )
@@ -84,7 +85,7 @@ def pdf_details(audio: Path, model: str, language: str) -> list[tuple[str, str]]
 
 def transcribe_to_pdf(
     engine: WhisperEngine, audio: Path, output: Path, model: str, language: str | None, title: str | None = None
-) -> Path | None:
+) -> Transcription | None:
     transcription = engine.transcribe(
         audio, model=model, language=language, prompt=default_prompt(language), verbose=True
     )
@@ -96,7 +97,7 @@ def transcribe_to_pdf(
         title=title or audio.stem,
         details=pdf_details(audio, model, language_label(language, transcription.language)),
     )
-    return output
+    return transcription
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -136,7 +137,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if saved is None:
             print(f"Warning: no speech found in '{audio.name}'. Nothing was saved.", file=sys.stderr)
         else:
-            print(f"Saved: {saved}", flush=True)
+            print(f"Saved: {output}", flush=True)
     return 1 if failures else 0
 
 

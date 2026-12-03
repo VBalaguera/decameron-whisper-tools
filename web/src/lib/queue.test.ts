@@ -6,6 +6,7 @@ import {
   nextToRun,
   pdfName,
   removeItem,
+  replaceSegments,
   setState,
   startItem,
   type Item,
@@ -79,6 +80,22 @@ describe('startItem and addSegment', () => {
     addSegment(items, 1, { start: '00:00.000', end: '00:03.000', text: 'Hola.' })
     expect(items[0].state.kind).toBe('pending')
     expect(items[0].segments).toEqual([])
+  })
+})
+
+describe('replaceSegments', () => {
+  it('swaps the live text of one audio for the adjusted one', () => {
+    let items = queueOf('uno.m4a', 'dos.m4a')
+    items = addSegment(items, 1, { start: '00:00.000', end: '00:04.200', text: 'Hola.' })
+    items = addSegment(items, 2, { start: '00:00.000', end: '00:02.000', text: 'Adiós.' })
+    items = replaceSegments(items, 1, [{ start: '00:00.000', end: '00:04.010', text: 'Hola.' }])
+    expect(items[0].segments).toEqual([{ start: '00:00.000', end: '00:04.010', text: 'Hola.' }])
+    expect(items[1].segments).toEqual([{ start: '00:00.000', end: '00:02.000', text: 'Adiós.' }])
+  })
+
+  it('keeps the live text when the server sends none', () => {
+    const items = addSegment(queueOf('uno.m4a'), 1, { start: '00:00.000', end: '00:04.200', text: 'Hola.' })
+    expect(replaceSegments(items, 1, [])).toBe(items)
   })
 })
 

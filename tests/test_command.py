@@ -1,6 +1,5 @@
-from decameron import transcribe
-
 from conftest import SAMPLE_SEGMENTS, FakeEngine
+from decameron import transcribe
 
 
 def run(monkeypatch, engine, *args):

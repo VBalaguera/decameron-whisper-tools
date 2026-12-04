@@ -95,6 +95,7 @@ def test_transcribe_streams_stages_segments_and_pdf_with_audio_date(client, reco
         {"type": "segment", "start": "00:03.000", "end": "00:06.000", "text": "Hoy vamos a probar la herramienta."},
         {"type": "segment", "start": "00:09.000", "end": "00:12.000", "text": "Después de una pausa larga, seguimos."},
     ]
+    assert received[6]["segments"] == [{key: value for key, value in item.items() if key != "type"} for item in received[3:6]]
     assert recorded(record, "audio")[-1]["model"] == "tiny"
     text = pdf_text(received[6])
     for expected in ["nota", "nota.m4a", "2026-10-12 09:30", "tiny", "inglés (detectado)", "Hola, buenos días."]:

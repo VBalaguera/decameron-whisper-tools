@@ -1,5 +1,6 @@
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Delete02Icon } from '@hugeicons/core-free-icons'
+import { useAudioPlayer } from '../../hooks'
 import type { Item } from '../../lib'
 import { ItemStatus } from './ItemStatus'
 import { Transcript } from './Transcript'
@@ -11,6 +12,7 @@ type Props = {
 }
 
 export const QueueItem = ({ item, onRemove }: Props) => {
+  const player = useAudioPlayer(item.file)
   return (
     <li className="item">
       <div className="item-head">
@@ -31,7 +33,15 @@ export const QueueItem = ({ item, onRemove }: Props) => {
       {item.segments.length > 0 && (
         <details>
           <summary>Ver el texto</summary>
-          <Transcript segments={item.segments} />
+          <audio
+            ref={player.attach}
+            controls
+            preload="metadata"
+            onPause={player.onPause}
+            onTimeUpdate={player.onTimeUpdate}
+            onSeeking={player.onSeeking}
+          />
+          <Transcript segments={item.segments} playing={player.playing} onPlay={player.toggle} />
         </details>
       )}
     </li>

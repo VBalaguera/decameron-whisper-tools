@@ -42,6 +42,11 @@ export const addSegment = (items: Item[], id: number, segment: Segment): Item[] 
   return items.map((item) => (item.id === id ? { ...item, segments: [...item.segments, segment] } : item))
 }
 
+export const replaceSegments = (items: Item[], id: number, segments: Segment[]): Item[] => {
+  if (segments.length === 0) return items
+  return items.map((item) => (item.id === id ? { ...item, segments } : item))
+}
+
 export const cancelWorking = (items: Item[]): Item[] => {
   return items.map((item) => (item.state.kind === 'working' ? { ...item, state: { kind: 'cancelled' } } : item))
 }

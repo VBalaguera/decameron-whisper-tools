@@ -11,6 +11,15 @@ class Segment:
     text: str
 
 
+def timestamp(seconds: float) -> str:
+    milliseconds = round(seconds * 1000)
+    hours, milliseconds = divmod(milliseconds, 3_600_000)
+    minutes, milliseconds = divmod(milliseconds, 60_000)
+    seconds, milliseconds = divmod(milliseconds, 1000)
+    clock = f"{minutes:02d}:{seconds:02d}.{milliseconds:03d}"
+    return f"{hours:02d}:{clock}" if hours else clock
+
+
 @dataclass(frozen=True)
 class SpokenWords:
     words: list[str]

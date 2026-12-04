@@ -161,7 +161,8 @@ class TranscriptionStream(StreamingResponse):
         if not report["saved"]:
             return event("error", message=f"No se ha encontrado voz en '{name}'.")
         pdf = output_path(self.audio, None)
-        return event("done", pdf=base64.b64encode(pdf.read_bytes()).decode("ascii"))
+        pdf_data = base64.b64encode(pdf.read_bytes()).decode("ascii")
+        return event("done", pdf=pdf_data, segments=report.get("segments", []))
 
     async def __call__(self, scope, receive, send) -> None:
         try:

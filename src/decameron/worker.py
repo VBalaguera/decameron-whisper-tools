@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from decameron.engine import WhisperEngine
+from decameron.segments import timestamp
 from decameron.transcribe import output_path, transcribe_to_pdf
 
 MARKER = "DECAMERON "
@@ -35,13 +36,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 engine.load(job["model"])
                 loaded = job["model"]
             report(ready=True)
-            saved = transcribe_to_pdf(
+            transcription = transcribe_to_pdf(
                 engine, audio, output_path(audio, None), job["model"], job["language"], job["title"]
             )
         except Exception as e:
             report(error=str(e) or type(e).__name__)
         else:
-            report(saved=saved is not None)
+            if transcription is None:
+                report(saved=False)
+            else:
+                segments = [
+                    {"start": timestamp(segment.start), "end": timestamp(segment.end), "text": segment.text}
+                    for segment in transcription.segments
+                ]
+                report(saved=True, segments=segments)
     return 0
 
 

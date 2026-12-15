@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { fetchOptions, type Options } from '../api'
-import { languageChoices } from '../lib'
+import { languageChoices, readSetting, savedChoice, writeSetting } from '../lib'
 
 export const useOptions = () => {
   const [options, setOptions] = useState<Options | null>(null)
@@ -13,8 +13,9 @@ export const useOptions = () => {
     fetchOptions()
       .then((data) => {
         setOptions(data)
-        setModel(data.model)
-        setLanguage(data.language)
+        const codes = languageChoices(data.languages).map((choice) => choice.code)
+        setModel(savedChoice(readSetting('model'), data.models, data.model))
+        setLanguage(savedChoice(readSetting('language'), codes, data.language))
       })
       .catch(() => setNotice('No se puede conectar con el servidor. ¿Está en marcha decameron-web?'))
   }, [])
@@ -23,6 +24,12 @@ export const useOptions = () => {
 
   const changeModel = (event: ChangeEvent<HTMLSelectElement>) => {
     setModel(event.target.value)
+    writeSetting('model', event.target.value)
+  }
+
+  const chooseLanguage = (code: string) => {
+    setLanguage(code)
+    writeSetting('language', code)
   }
 
   const changeTitle = (event: ChangeEvent<HTMLInputElement>) => {
@@ -36,7 +43,7 @@ export const useOptions = () => {
     model,
     changeModel,
     language,
-    setLanguage,
+    setLanguage: chooseLanguage,
     title,
     changeTitle,
     notice,

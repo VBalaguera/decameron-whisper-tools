@@ -2,13 +2,17 @@ export {
   addFiles,
   addSegment,
   cancelWorking,
+  changedItems,
   isRunnable,
+  lastIdOf,
   nextToRun,
   pdfName,
   removeItem,
   replaceSegments,
+  restoreItems,
   setState,
   startItem,
+  toStored,
   type Item,
   type ItemState,
 } from './queue'
@@ -17,3 +21,4 @@ export { languageChoices, type Choice } from './languages'
 export { matching } from './languageSearch'
 export { saveFile } from './saveFile'
 export { toSeconds } from './timestamps'
+export { readItems, writeItems } from './storage'

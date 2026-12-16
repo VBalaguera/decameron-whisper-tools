@@ -8,14 +8,17 @@ import {
   finishedPdfs,
   isRunnable,
   lastIdOf,
+  newId,
   nextToRun,
   pdfName,
+  pickedNotice,
   readItems,
   removeItem,
   replaceSegments,
   restoreItems,
   saveFile,
   setState,
+  sortPicked,
   startItem,
   toStored,
   writeItems,
@@ -41,6 +44,12 @@ export const useQueue = ({ model, language, title }: Settings) => {
   const controller = useRef<AbortController | null>(null)
   const saved = useRef<Item[] | null>(null)
   const [notice, setNotice] = useState('')
+  const [picked, setPicked] = useState('')
+
+  const nextId = () => {
+    lastId.current = newId(lastId.current)
+    return lastId.current
+  }
 
   const store = (items: Item[]) => {
     if (!saved.current) return
@@ -65,7 +74,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
         const added = current.current.map((item) => item.file)
         lastId.current = Math.max(lastId.current, lastIdOf(restored))
         saved.current = restored
-        change(() => addFiles(restored, added, () => ++lastId.current))
+        change(() => addFiles(restored, added, nextId))
       },
       () => {
         if (active) setNotice(NOT_SAVED)
@@ -76,9 +85,15 @@ export const useQueue = ({ model, language, title }: Settings) => {
     }
   }, [])
 
-  const add = (files: FileList | null) => {
-    if (!files) return
-    change((items) => addFiles(items, Array.from(files), () => ++lastId.current))
+  const add = async (list: FileList | null) => {
+    if (!list) return
+    const files = Array.from(list)
+    const stored = await readItems().catch(() => [])
+    const { fresh, found, listed, busy } = sortPicked(current.current, stored, files)
+    const restored = restoreItems(found, (pdf) => URL.createObjectURL(pdf))
+    if (saved.current) saved.current = [...saved.current, ...restored]
+    change((items) => addFiles([...items, ...restored], fresh, nextId))
+    setPicked(pickedNotice(listed, busy))
   }
 
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
@@ -89,12 +104,14 @@ export const useQueue = ({ model, language, title }: Settings) => {
   const remover = (item: Item) => {
     return () => {
       revoke(item)
+      setPicked('')
       change((items) => removeItem(items, item.id))
     }
   }
 
   const clear = () => {
     current.current.forEach(revoke)
+    setPicked('')
     change(() => [])
   }
 
@@ -129,6 +146,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
     controller.current = new AbortController()
     const signal = controller.current.signal
     setRunning(true)
+    setPicked('')
     try {
       let item = nextToRun(current.current)
       while (item && !signal.aborted) {
@@ -154,6 +172,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
     items,
     running,
     notice,
+    picked,
     pending: items.filter(isRunnable).length,
     finished: finishedPdfs(items).length,
     add,

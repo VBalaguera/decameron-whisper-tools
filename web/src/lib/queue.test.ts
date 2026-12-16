@@ -5,12 +5,15 @@ import {
   cancelWorking,
   changedItems,
   lastIdOf,
+  newId,
   nextToRun,
   pdfName,
+  pickedNotice,
   removeItem,
   replaceSegments,
   restoreItems,
   setState,
+  sortPicked,
   startItem,
   toStored,
   type Item,
@@ -123,6 +126,38 @@ describe('removeItem', () => {
   })
 })
 
+describe('sortPicked', () => {
+  it('separates new files from the ones in the list, in another tab and in progress in another tab', () => {
+    const items = queueOf('uno.m4a')
+    let other = queueOf('cero.m4a', 'dos.m4a', 'tres.m4a')
+    other = setState(other, 2, { kind: 'done', url: 'blob:old', name: 'dos.pdf', pdf: new Blob() })
+    other = startItem(other, 3)
+    const stored = other.map(toStored)
+    const files = ['uno.m4a', 'dos.m4a', 'tres.m4a', 'cuatro.m4a'].map((name) => audio(name))
+    const { fresh, found, listed, busy } = sortPicked(items, stored, files)
+    expect(fresh.map((file) => file.name)).toEqual(['cuatro.m4a'])
+    expect(found).toEqual([stored[1]])
+    expect(listed).toEqual(['uno.m4a', 'dos.m4a'])
+    expect(busy).toEqual(['tres.m4a'])
+  })
+
+  it('takes a file with the same name and another size as new', () => {
+    const { fresh, listed } = sortPicked(queueOf('uno.m4a'), [], [audio('uno.m4a', 9)])
+    expect(fresh).toHaveLength(1)
+    expect(listed).toEqual([])
+  })
+})
+
+describe('pickedNotice', () => {
+  it('names the repeated files, or says nothing when there are none', () => {
+    expect(pickedNotice([], [])).toBe('')
+    expect(pickedNotice(['uno.m4a'], [])).toBe('uno.m4a ya está en la lista.')
+    expect(pickedNotice(['uno.m4a', 'dos.m4a'], ['tres.m4a'])).toBe(
+      'uno.m4a y dos.m4a ya están en la lista. tres.m4a se está transcribiendo en otra pestaña.',
+    )
+  })
+})
+
 describe('pdfName', () => {
   it('swaps the extension for .pdf and keeps names without one', () => {
     expect(pdfName(audio('entrevista.final.m4a'))).toBe('entrevista.final.pdf')
@@ -162,6 +197,24 @@ describe('lastIdOf', () => {
   it('gives the highest id, or 0 for an empty list', () => {
     expect(lastIdOf([])).toBe(0)
     expect(lastIdOf(removeItem(queueOf('uno.m4a', 'dos.m4a', 'tres.m4a'), 2))).toBe(3)
+  })
+})
+
+describe('newId', () => {
+  it('always goes up, even within the same millisecond or if the clock goes back', () => {
+    const first = newId(3, 1_000, 0.5)
+    expect(first).toBe(1_000_500)
+    expect(newId(first, 1_000, 0.2)).toBe(first + 1)
+    expect(newId(first, 900, 0.5)).toBe(first + 1)
+  })
+
+  it('gives different ids to two tabs that start from the same last id', () => {
+    expect(newId(3, 1_000, 0.5)).not.toBe(newId(3, 1_000, 0.7))
+    expect(newId(3, 1_000, 0.5)).not.toBe(newId(3, 1_001, 0.5))
+  })
+
+  it('stays a safe integer with the real clock', () => {
+    expect(Number.isSafeInteger(newId(0))).toBe(true)
   })
 })
 

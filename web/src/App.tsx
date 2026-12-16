@@ -46,6 +46,7 @@ const App = () => {
 
       {settings.notice && <Notice message={settings.notice} />}
       {queue.notice && <Notice message={queue.notice} />}
+      {queue.picked && <Notice message={queue.picked} />}
 
       {!empty && <QueueList items={queue.items} remover={queue.remover} />}
 

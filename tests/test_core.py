@@ -92,6 +92,15 @@ def test_docx_has_header_paragraphs_and_language(tmp_path):
     assert [lang.get(qn("w:val")) for lang in document.styles.element.iter(qn("w:lang"))] == ["es"]
 
 
+def test_docx_shows_a_long_title_in_full(tmp_path):
+    path = tmp_path / "out.docx"
+    title = "Título " * 50
+    save_docx(["Primer párrafo."], path, title=title)
+    document = Document(path)
+    assert document.paragraphs[0].text == title
+    assert document.core_properties.title == title[:255]
+
+
 def test_output_path_uses_audio_folder_or_given_folder(tmp_path):
     audio = tmp_path / "grabaciones" / "nota.m4a"
     assert output_path(audio, None) == tmp_path / "grabaciones" / "nota.pdf"

@@ -3,6 +3,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 FONT = "Arial"
+MAX_PROPERTY_LENGTH = 255
 
 
 def _set_font(style, size: int, bold: bool = False) -> None:
@@ -82,7 +83,7 @@ def save_docx(
     section.page_width, section.page_height = Mm(210), Mm(297)
     section.left_margin = section.right_margin = Mm(25)
     section.top_margin = section.bottom_margin = Mm(25)
-    document.core_properties.title = title
+    document.core_properties.title = title[:MAX_PROPERTY_LENGTH]
     document.core_properties.author = ""
     document.core_properties.comments = ""
     if language:

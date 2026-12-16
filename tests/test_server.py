@@ -109,6 +109,13 @@ def test_transcribe_streams_stages_segments_and_pdf_with_audio_date(client, reco
             assert expected in text
 
 
+def test_the_pdf_arrives_when_the_word_document_fails(client):
+    last = events(post(client, title="Título\x01"))[-1]
+    assert last["type"] == "done"
+    assert "docx" not in last
+    assert "Hola, buenos días." in pdf_text(last)
+
+
 def test_the_model_stays_loaded_between_transcriptions(client, record):
     assert stages(events(post(client))) == ["transcribing"]
     assert stages(events(post(client, model="tiny"))) == ["loading", "transcribing"]
@@ -292,3 +299,18 @@ def test_main_uses_the_port_in_decameron_port(monkeypatch, value, port):
         monkeypatch.setenv("DECAMERON_PORT", value)
     main()
     assert calls == [{"host": "127.0.0.1", "port": port}]
+
+
+@pytest.mark.parametrize("value", ["80O1", "0", "70000", "-1"])
+def test_main_rejects_a_port_that_is_not_valid(monkeypatch, value):
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: pytest.fail("the server started"))
+    monkeypatch.setenv("DECAMERON_PORT", value)
+    with pytest.raises(SystemExit, match="DECAMERON_PORT must be a number"):
+        main()
+
+
+def test_main_says_what_to_install_without_python_docx(monkeypatch):
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: pytest.fail("the server started"))
+    monkeypatch.setattr("importlib.util.find_spec", lambda name: None)
+    with pytest.raises(SystemExit, match="python-docx is not installed"):
+        main()

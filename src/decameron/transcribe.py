@@ -103,7 +103,11 @@ def transcribe_to_pdf(
     details = pdf_details(audio, model, language_label(language, transcription.language))
     save_pdf(paragraphs, output, title=title, details=details)
     if docx:
-        save_docx(paragraphs, docx, title=title, details=details, language=language or transcription.language)
+        try:
+            save_docx(paragraphs, docx, title=title, details=details, language=language or transcription.language)
+        except Exception as e:
+            docx.unlink(missing_ok=True)
+            print(f"Warning: could not create the Word document of '{audio.name}': {e}", file=sys.stderr, flush=True)
     return transcription
 
 

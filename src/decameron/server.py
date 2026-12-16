@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import importlib.util
 import json
 import os
 import re
@@ -162,9 +163,13 @@ class TranscriptionStream(StreamingResponse):
         if not report["saved"]:
             return event("error", message=f"No se ha encontrado voz en '{name}'.")
         pdf = output_path(self.audio, None)
-        pdf_data = base64.b64encode(pdf.read_bytes()).decode("ascii")
-        docx_data = base64.b64encode(pdf.with_suffix(".docx").read_bytes()).decode("ascii")
-        return event("done", pdf=pdf_data, docx=docx_data, segments=report.get("segments", []))
+        files = {"pdf": pdf, "docx": pdf.with_suffix(".docx")}
+        data = {
+            kind: base64.b64encode(path.read_bytes()).decode("ascii")
+            for kind, path in files.items()
+            if kind == "pdf" or path.is_file()
+        }
+        return event("done", **data, segments=report.get("segments", []))
 
     async def __call__(self, scope, receive, send) -> None:
         try:
@@ -241,10 +246,19 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
     return app
 
 
+def chosen_port() -> int:
+    value = os.environ.get("DECAMERON_PORT") or str(PORT)
+    if not value.isdecimal() or not 1 <= int(value) <= 65535:
+        sys.exit(f"Error: DECAMERON_PORT must be a number between 1 and 65535, not '{value}'.")
+    return int(value)
+
+
 def main() -> None:
+    if importlib.util.find_spec("docx") is None:
+        sys.exit("Error: python-docx is not installed. Run: pip install -e \".[web]\"")
     import uvicorn
 
-    port = int(os.environ.get("DECAMERON_PORT") or PORT)
+    port = chosen_port()
     print(f"Decameron web server on http://{HOST}:{port}", flush=True)
     uvicorn.run(create_app(), host=HOST, port=port)
 

@@ -55,6 +55,39 @@ export const removeItem = (items: Item[], id: number): Item[] => {
   return items.filter((item) => item.id !== id || item.state.kind === 'working')
 }
 
+export type StoredState = Exclude<ItemState, { kind: 'done' }> | { kind: 'done'; name: string; pdf: Blob }
+
+export type StoredItem = { id: number; file: File; state: StoredState; segments: Segment[] }
+
+export const toStored = ({ id, file, state, segments }: Item): StoredItem => {
+  return { id, file, segments, state: state.kind === 'done' ? { kind: 'done', name: state.name, pdf: state.pdf } : state }
+}
+
+const restoredState = (state: StoredState, linkTo: (pdf: Blob) => string): ItemState => {
+  if (state.kind === 'working') return { kind: 'cancelled' }
+  if (state.kind === 'done') return { ...state, url: linkTo(state.pdf) }
+  return state
+}
+
+export const restoreItems = (stored: StoredItem[], linkTo: (pdf: Blob) => string): Item[] => {
+  return [...stored]
+    .sort((a, b) => a.id - b.id)
+    .map((item) => ({ ...item, state: restoredState(item.state, linkTo) }))
+}
+
+export const lastIdOf = (items: Item[]) => {
+  return items.reduce((last, item) => Math.max(last, item.id), 0)
+}
+
+export const changedItems = (before: Item[], after: Item[]) => {
+  const kinds = new Map(before.map((item) => [item.id, item.state.kind]))
+  const kept = new Set(after.map((item) => item.id))
+  return {
+    save: after.filter((item) => kinds.get(item.id) !== item.state.kind),
+    remove: before.filter((item) => !kept.has(item.id)).map((item) => item.id),
+  }
+}
+
 export const pdfName = (file: File) => {
   const dot = file.name.lastIndexOf('.')
   return `${dot > 0 ? file.name.slice(0, dot) : file.name}.pdf`

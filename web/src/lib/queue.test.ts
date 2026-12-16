@@ -3,12 +3,16 @@ import {
   addFiles,
   addSegment,
   cancelWorking,
+  changedItems,
+  lastIdOf,
   nextToRun,
   pdfName,
   removeItem,
   replaceSegments,
+  restoreItems,
   setState,
   startItem,
+  toStored,
   type Item,
 } from './queue'
 
@@ -124,5 +128,58 @@ describe('pdfName', () => {
     expect(pdfName(audio('entrevista.final.m4a'))).toBe('entrevista.final.pdf')
     expect(pdfName(audio('nota'))).toBe('nota.pdf')
     expect(pdfName(audio('.oculto'))).toBe('.oculto.pdf')
+  })
+})
+
+describe('toStored and restoreItems', () => {
+  it('keeps everything but the link of a finished PDF and makes a new one on restore', () => {
+    const pdf = new Blob(['%PDF'])
+    let items = addSegment(queueOf('uno.m4a'), 1, { start: '00:00.000', end: '00:03.000', text: 'Hola.' })
+    items = setState(items, 1, { kind: 'done', url: 'blob:old', name: 'uno.pdf', pdf })
+    const stored = items.map(toStored)
+    expect(stored[0].state).toEqual({ kind: 'done', name: 'uno.pdf', pdf })
+    const restored = restoreItems(stored, () => 'blob:new')
+    expect(restored[0].state).toEqual({ kind: 'done', url: 'blob:new', name: 'uno.pdf', pdf })
+    expect(restored[0].segments).toEqual(items[0].segments)
+    expect(restored[0].file).toBe(items[0].file)
+  })
+
+  it('puts the audios back in order and turns the one in progress into cancelled', () => {
+    let items = queueOf('uno.m4a', 'dos.m4a', 'tres.m4a')
+    items = startItem(items, 2)
+    items = setState(items, 3, { kind: 'error', message: 'No se ha encontrado voz.' })
+    const restored = restoreItems(items.map(toStored).reverse(), () => 'blob:new')
+    expect(restored.map((item) => [item.id, item.state.kind])).toEqual([
+      [1, 'pending'],
+      [2, 'cancelled'],
+      [3, 'error'],
+    ])
+    expect(nextToRun(restored)?.file.name).toBe('uno.m4a')
+  })
+})
+
+describe('lastIdOf', () => {
+  it('gives the highest id, or 0 for an empty list', () => {
+    expect(lastIdOf([])).toBe(0)
+    expect(lastIdOf(removeItem(queueOf('uno.m4a', 'dos.m4a', 'tres.m4a'), 2))).toBe(3)
+  })
+})
+
+describe('changedItems', () => {
+  it('saves new audios and audios whose state changed, and removes the ones that are gone', () => {
+    const before = queueOf('uno.m4a', 'dos.m4a', 'tres.m4a')
+    let after = startItem(before, 1)
+    after = removeItem(after, 3)
+    after = addFiles(after, [audio('cuatro.m4a')], () => 4)
+    const { save, remove } = changedItems(before, after)
+    expect(save.map((item) => item.id)).toEqual([1, 4])
+    expect(remove).toEqual([3])
+  })
+
+  it('writes nothing for live segments or a new stage of the audio in progress', () => {
+    const before = startItem(queueOf('uno.m4a'), 1)
+    let after = addSegment(before, 1, { start: '00:00.000', end: '00:03.000', text: 'Hola.' })
+    after = setState(after, 1, { kind: 'working', stage: 'transcribing' })
+    expect(changedItems(before, after)).toEqual({ save: [], remove: [] })
   })
 })

@@ -1,24 +1,31 @@
-import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { transcribeAudio } from '../api'
 import {
   addFiles,
   addSegment,
   cancelWorking,
+  changedItems,
   finishedPdfs,
   isRunnable,
+  lastIdOf,
   nextToRun,
   pdfName,
+  readItems,
   removeItem,
   replaceSegments,
+  restoreItems,
   saveFile,
   setState,
   startItem,
+  toStored,
+  writeItems,
   zipName,
   zipPdfs,
   type Item,
 } from '../lib'
 
 const LOST = 'Se ha perdido la conexión con el servidor.'
+const NOT_SAVED = 'No se ha podido guardar la lista en este navegador.'
 
 type Settings = { model: string; language: string; title: string }
 
@@ -32,11 +39,42 @@ export const useQueue = ({ model, language, title }: Settings) => {
   const current = useRef<Item[]>([])
   const lastId = useRef(0)
   const controller = useRef<AbortController | null>(null)
+  const saved = useRef<Item[] | null>(null)
+  const [notice, setNotice] = useState('')
+
+  const store = (items: Item[]) => {
+    if (!saved.current) return
+    const { save, remove } = changedItems(saved.current, items)
+    saved.current = items
+    if (save.length === 0 && remove.length === 0) return
+    writeItems(save.map(toStored), remove).catch(() => setNotice(NOT_SAVED))
+  }
 
   const change = (update: (items: Item[]) => Item[]) => {
     current.current = update(current.current)
     setItems(current.current)
+    store(current.current)
   }
+
+  useEffect(() => {
+    let active = true
+    readItems().then(
+      (stored) => {
+        if (!active) return
+        const restored = restoreItems(stored, (pdf) => URL.createObjectURL(pdf))
+        const added = current.current.map((item) => item.file)
+        lastId.current = Math.max(lastId.current, lastIdOf(restored))
+        saved.current = restored
+        change(() => addFiles(restored, added, () => ++lastId.current))
+      },
+      () => {
+        if (active) setNotice(NOT_SAVED)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [])
 
   const add = (files: FileList | null) => {
     if (!files) return
@@ -115,6 +153,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
   return {
     items,
     running,
+    notice,
     pending: items.filter(isRunnable).length,
     finished: finishedPdfs(items).length,
     add,

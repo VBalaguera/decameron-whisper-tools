@@ -1,6 +1,6 @@
 import { unzipSync } from 'fflate'
 import { describe, expect, it } from 'vitest'
-import { finishedPdfs, uniqueNames, zipName, zipPdfs } from './download'
+import { finishedAudios, uniqueNames, zipName, zipDocuments } from './download'
 import { addFiles, setState, startItem } from './queue'
 
 const pdf = (text: string) => {
@@ -12,7 +12,7 @@ const unzipped = async (zip: Blob) => {
   return Object.entries(files).map(([name, data]) => [name, new TextDecoder().decode(data)])
 }
 
-describe('finishedPdfs', () => {
+describe('finishedAudios', () => {
   it('takes only the finished audios, in the order of the list', () => {
     let id = 0
     const files = ['uno.m4a', 'dos.m4a', 'tres.m4a', 'cuatro.m4a'].map((name) => new File(['x'], name))
@@ -21,7 +21,7 @@ describe('finishedPdfs', () => {
     items = startItem(items, 2)
     items = setState(items, 3, { kind: 'error', message: 'No se ha encontrado voz.' })
     items = setState(items, 4, { kind: 'done', url: 'blob:4', name: 'cuatro.pdf', pdf: pdf('cuatro') })
-    expect(finishedPdfs(items).map((item) => item.name)).toEqual(['uno.pdf', 'cuatro.pdf'])
+    expect(finishedAudios(items).map((item) => item.name)).toEqual(['uno.pdf', 'cuatro.pdf'])
   })
 })
 
@@ -40,9 +40,9 @@ describe('uniqueNames', () => {
   })
 })
 
-describe('zipPdfs', () => {
+describe('zipDocuments', () => {
   it('puts every PDF in the zip with its own name and content', async () => {
-    const zip = await zipPdfs([
+    const zip = await zipDocuments([
       { name: 'reunión de año.pdf', pdf: pdf('primero') },
       { name: 'nota.pdf', pdf: pdf('segundo') },
       { name: 'nota.pdf', pdf: pdf('tercero') },
@@ -52,6 +52,18 @@ describe('zipPdfs', () => {
       ['reunión de año.pdf', 'primero'],
       ['nota.pdf', 'segundo'],
       ['nota (2).pdf', 'tercero'],
+    ])
+  })
+
+  it('adds the Word document of each audio with the same name as its PDF', async () => {
+    const zip = await zipDocuments([
+      { name: 'nota.pdf', pdf: pdf('primero') },
+      { name: 'nota.pdf', pdf: pdf('segundo'), docx: new Blob(['segundo en Word']) },
+    ])
+    expect(await unzipped(zip)).toEqual([
+      ['nota.pdf', 'primero'],
+      ['nota (2).pdf', 'segundo'],
+      ['nota (2).docx', 'segundo en Word'],
     ])
   })
 })

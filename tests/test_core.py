@@ -1,10 +1,13 @@
 import random
 
+from docx import Document
+from docx.oxml.ns import qn
 from pypdf import PdfReader
 from whisper.tokenizer import LANGUAGES
 
 from conftest import SAMPLE_SEGMENTS
 from decameron import pdf
+from decameron.docx import save_docx
 from decameron.languages import LANGUAGE_NAMES
 from decameron.paragraphs import (
     build_paragraphs,
@@ -67,6 +70,26 @@ def test_pdf_without_system_font_replaces_unknown_characters(tmp_path, monkeypat
     text = PdfReader(path).pages[0].extract_text()
     assert "Canción ?" in text
     assert "Título" in text
+
+
+def test_docx_has_header_paragraphs_and_language(tmp_path):
+    path = tmp_path / "out.docx"
+    save_docx(
+        ["Primer párrafo.", "Segundo párrafo."],
+        path,
+        title="Título con eñe",
+        details=[("Audio", "nota.m4a"), ("Idioma", "español")],
+        language="es",
+    )
+    document = Document(path)
+    assert [p.text for p in document.paragraphs] == ["Título con eñe", "", "Primer párrafo.", "Segundo párrafo."]
+    assert [[cell.text for cell in row.cells] for row in document.tables[0].rows] == [
+        ["Audio:", "nota.m4a"],
+        ["Idioma:", "español"],
+    ]
+    assert document.paragraphs[0].style.name == "Title"
+    assert document.core_properties.title == "Título con eñe"
+    assert [lang.get(qn("w:val")) for lang in document.styles.element.iter(qn("w:lang"))] == ["es"]
 
 
 def test_output_path_uses_audio_folder_or_given_folder(tmp_path):

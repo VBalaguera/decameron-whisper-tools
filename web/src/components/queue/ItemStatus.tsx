@@ -21,10 +21,18 @@ export const ItemStatus = ({ state }: { state: ItemState }) => {
         </>
       )}
       {state.kind === 'done' && (
-        <a href={state.url} download={state.name}>
-          <HugeiconsIcon icon={Download04Icon} size={20} />
-          <span>Descargar {state.name}</span>
-        </a>
+        <div className="downloads">
+          <a href={state.url} download={state.name}>
+            <HugeiconsIcon icon={Download04Icon} size={20} />
+            <span>Descargar {state.name}</span>
+          </a>
+          {state.docx && (
+            <a href={state.docx.url} download={state.docx.name}>
+              <HugeiconsIcon icon={Download04Icon} size={20} />
+              <span>Descargar {state.docx.name}</span>
+            </a>
+          )}
+        </div>
       )}
       {state.kind === 'cancelled' && (
         <>

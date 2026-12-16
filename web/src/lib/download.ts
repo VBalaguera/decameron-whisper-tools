@@ -1,10 +1,12 @@
 import { zipSync, type Zippable } from 'fflate'
 import type { Item } from './queue'
 
-export type Pdf = { name: string; pdf: Blob }
+export type Finished = { name: string; pdf: Blob; docx?: Blob }
 
-export const finishedPdfs = (items: Item[]): Pdf[] => {
-  return items.flatMap((item) => (item.state.kind === 'done' ? [{ name: item.state.name, pdf: item.state.pdf }] : []))
+export const finishedAudios = (items: Item[]): Finished[] => {
+  return items.flatMap(({ state }) => {
+    return state.kind === 'done' ? [{ name: state.name, pdf: state.pdf, docx: state.docx?.file }] : []
+  })
 }
 
 export const uniqueNames = (names: string[]): string[] => {
@@ -20,11 +22,15 @@ export const uniqueNames = (names: string[]): string[] => {
   })
 }
 
-export const zipPdfs = async (pdfs: Pdf[]): Promise<Blob> => {
-  const names = uniqueNames(pdfs.map((pdf) => pdf.name))
+const bytes = async (file: Blob) => new Uint8Array(await file.arrayBuffer())
+
+export const zipDocuments = async (audios: Finished[]): Promise<Blob> => {
+  const names = uniqueNames(audios.map((audio) => audio.name))
   const files: Zippable = {}
-  for (const [index, pdf] of pdfs.entries()) {
-    files[names[index]] = [new Uint8Array(await pdf.pdf.arrayBuffer()), { level: 0 }]
+  for (const [index, { pdf, docx }] of audios.entries()) {
+    const name = names[index]
+    files[name] = [await bytes(pdf), { level: 0 }]
+    if (docx) files[name.replace(/\.pdf$/, '.docx')] = [await bytes(docx), { level: 0 }]
   }
   return new Blob([zipSync(files)], { type: 'application/zip' })
 }

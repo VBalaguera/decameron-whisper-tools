@@ -10,6 +10,12 @@
   margin-top: 0.5rem;
 }
 
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+}
+
 .item-state svg {
   flex-shrink: 0;
   margin-top: 0.2rem;

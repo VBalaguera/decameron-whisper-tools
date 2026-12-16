@@ -14,7 +14,7 @@ const App = () => {
   return (
     <main {...dropZone}>
       <h1>Decameron</h1>
-      <p>Transcribe audios con Whisper en tu ordenador y descárgalos como PDF en párrafos.</p>
+      <p>Transcribe audios con Whisper en tu ordenador y descárgalos en PDF o en Word, en párrafos.</p>
 
       <form onSubmit={queue.submit}>
         <FilePicker empty={empty} dragging={dragging} disabled={queue.running} onPick={queue.pick} />

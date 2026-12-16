@@ -13,6 +13,7 @@ from pathlib import Path
 import httpx2
 import pytest
 import uvicorn
+from docx import Document
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
@@ -73,6 +74,12 @@ def pdf_text(last_event):
     return PdfReader(io.BytesIO(base64.b64decode(last_event["pdf"]))).pages[0].extract_text()
 
 
+def docx_text(last_event):
+    document = Document(io.BytesIO(base64.b64decode(last_event["docx"])))
+    cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    return "\n".join(cells + [paragraph.text for paragraph in document.paragraphs])
+
+
 def recorded(record, key):
     if not record.exists():
         return []
@@ -97,9 +104,9 @@ def test_transcribe_streams_stages_segments_and_pdf_with_audio_date(client, reco
     ]
     assert received[6]["segments"] == [{key: value for key, value in item.items() if key != "type"} for item in received[3:6]]
     assert recorded(record, "audio")[-1]["model"] == "tiny"
-    text = pdf_text(received[6])
-    for expected in ["nota", "nota.m4a", "2026-10-12 09:30", "tiny", "inglés (detectado)", "Hola, buenos días."]:
-        assert expected in text
+    for text in (pdf_text(received[6]), docx_text(received[6])):
+        for expected in ["nota", "nota.m4a", "2026-10-12 09:30", "tiny", "inglés (detectado)", "Hola, buenos días."]:
+            assert expected in text
 
 
 def test_the_model_stays_loaded_between_transcriptions(client, record):

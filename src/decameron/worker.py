@@ -36,8 +36,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 engine.load(job["model"])
                 loaded = job["model"]
             report(ready=True)
+            output = output_path(audio, None)
             transcription = transcribe_to_pdf(
-                engine, audio, output_path(audio, None), job["model"], job["language"], job["title"]
+                engine, audio, output, job["model"], job["language"], job["title"], docx=output.with_suffix(".docx")
             )
         except Exception as e:
             report(error=str(e) or type(e).__name__)

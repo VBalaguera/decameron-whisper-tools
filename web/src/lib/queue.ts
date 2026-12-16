@@ -1,9 +1,13 @@
 import type { Segment, Stage } from '../api'
 
+export type StoredWord = { name: string; file: Blob }
+
+export type Word = StoredWord & { url: string }
+
 export type ItemState =
   | { kind: 'pending' }
   | { kind: 'working'; stage: Stage | null }
-  | { kind: 'done'; url: string; name: string; pdf: Blob }
+  | { kind: 'done'; url: string; name: string; pdf: Blob; docx?: Word }
   | { kind: 'cancelled' }
   | { kind: 'error'; message: string }
 
@@ -55,21 +59,32 @@ export const removeItem = (items: Item[], id: number): Item[] => {
   return items.filter((item) => item.id !== id || item.state.kind === 'working')
 }
 
-export type StoredState = Exclude<ItemState, { kind: 'done' }> | { kind: 'done'; name: string; pdf: Blob }
+export type StoredState =
+  | Exclude<ItemState, { kind: 'done' }>
+  | { kind: 'done'; name: string; pdf: Blob; docx?: StoredWord }
 
 export type StoredItem = { id: number; file: File; state: StoredState; segments: Segment[] }
 
-export const toStored = ({ id, file, state, segments }: Item): StoredItem => {
-  return { id, file, segments, state: state.kind === 'done' ? { kind: 'done', name: state.name, pdf: state.pdf } : state }
+const storedState = (state: ItemState): StoredState => {
+  if (state.kind !== 'done') return state
+  const { name, pdf, docx } = state
+  return { kind: 'done', name, pdf, docx: docx && { name: docx.name, file: docx.file } }
 }
 
-const restoredState = (state: StoredState, linkTo: (pdf: Blob) => string): ItemState => {
+export const toStored = ({ id, file, state, segments }: Item): StoredItem => {
+  return { id, file, segments, state: storedState(state) }
+}
+
+const restoredState = (state: StoredState, linkTo: (file: Blob) => string): ItemState => {
   if (state.kind === 'working') return { kind: 'cancelled' }
-  if (state.kind === 'done') return { ...state, url: linkTo(state.pdf) }
+  if (state.kind === 'done') {
+    const docx = state.docx && { ...state.docx, url: linkTo(state.docx.file) }
+    return { ...state, url: linkTo(state.pdf), docx }
+  }
   return state
 }
 
-export const restoreItems = (stored: StoredItem[], linkTo: (pdf: Blob) => string): Item[] => {
+export const restoreItems = (stored: StoredItem[], linkTo: (file: Blob) => string): Item[] => {
   return [...stored]
     .sort((a, b) => a.id - b.id)
     .map((item) => ({ ...item, state: restoredState(item.state, linkTo) }))
@@ -124,7 +139,11 @@ export const pickedNotice = (listed: string[], busy: string[]) => {
   return parts.join(' ')
 }
 
-export const pdfName = (file: File) => {
+const baseName = (file: File) => {
   const dot = file.name.lastIndexOf('.')
-  return `${dot > 0 ? file.name.slice(0, dot) : file.name}.pdf`
+  return dot > 0 ? file.name.slice(0, dot) : file.name
 }
+
+export const pdfName = (file: File) => `${baseName(file)}.pdf`
+
+export const docxName = (file: File) => `${baseName(file)}.docx`

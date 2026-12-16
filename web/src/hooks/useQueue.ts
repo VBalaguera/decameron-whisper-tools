@@ -5,7 +5,8 @@ import {
   addSegment,
   cancelWorking,
   changedItems,
-  finishedPdfs,
+  docxName,
+  finishedAudios,
   isRunnable,
   lastIdOf,
   newId,
@@ -23,7 +24,7 @@ import {
   toStored,
   writeItems,
   zipName,
-  zipPdfs,
+  zipDocuments,
   type Item,
 } from '../lib'
 
@@ -33,7 +34,9 @@ const NOT_SAVED = 'No se ha podido guardar la lista en este navegador.'
 type Settings = { model: string; language: string; title: string }
 
 const revoke = (item: Item) => {
-  if (item.state.kind === 'done') URL.revokeObjectURL(item.state.url)
+  if (item.state.kind !== 'done') return
+  URL.revokeObjectURL(item.state.url)
+  if (item.state.docx) URL.revokeObjectURL(item.state.docx.url)
 }
 
 export const useQueue = ({ model, language, title }: Settings) => {
@@ -70,7 +73,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
     readItems().then(
       (stored) => {
         if (!active) return
-        const restored = restoreItems(stored, (pdf) => URL.createObjectURL(pdf))
+        const restored = restoreItems(stored, (file) => URL.createObjectURL(file))
         const added = current.current.map((item) => item.file)
         lastId.current = Math.max(lastId.current, lastIdOf(restored))
         saved.current = restored
@@ -90,7 +93,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
     const files = Array.from(list)
     const stored = await readItems().catch(() => [])
     const { fresh, found, listed, busy } = sortPicked(current.current, stored, files)
-    const restored = restoreItems(found, (pdf) => URL.createObjectURL(pdf))
+    const restored = restoreItems(found, (file) => URL.createObjectURL(file))
     if (saved.current) saved.current = [...saved.current, ...restored]
     change((items) => addFiles([...items, ...restored], fresh, nextId))
     setPicked(pickedNotice(listed, busy))
@@ -128,7 +131,13 @@ export const useQueue = ({ model, language, title }: Settings) => {
           change((items) => addSegment(items, item.id, { start: event.start, end: event.end, text: event.text }))
         } else if (event.type === 'done') {
           ended = true
-          const done = { kind: 'done' as const, url: URL.createObjectURL(event.pdf), name: pdfName(item.file), pdf: event.pdf }
+          const done = {
+            kind: 'done' as const,
+            url: URL.createObjectURL(event.pdf),
+            name: pdfName(item.file),
+            pdf: event.pdf,
+            docx: event.docx && { url: URL.createObjectURL(event.docx), name: docxName(item.file), file: event.docx },
+          }
           change((items) => replaceSegments(setState(items, item.id, done), item.id, event.segments))
         } else {
           ended = true
@@ -165,7 +174,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
   }
 
   const downloadAll = async () => {
-    saveFile(await zipPdfs(finishedPdfs(current.current)), zipName(new Date()))
+    saveFile(await zipDocuments(finishedAudios(current.current)), zipName(new Date()))
   }
 
   return {
@@ -174,7 +183,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
     notice,
     picked,
     pending: items.filter(isRunnable).length,
-    finished: finishedPdfs(items).length,
+    finished: finishedAudios(items).length,
     add,
     pick,
     remover,

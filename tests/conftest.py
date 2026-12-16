@@ -14,7 +14,7 @@ class FakeEngine:
         self.calls = []
         self.paths = []
 
-    def transcribe(self, audio, model, language, prompt, verbose):
+    def transcribe(self, audio, model, language, verbose):
         self.calls.append((audio.name, model, language))
         self.paths.append(audio)
         return Transcription(self.segments, "en")

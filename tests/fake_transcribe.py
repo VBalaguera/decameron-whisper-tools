@@ -29,7 +29,7 @@ class PrintingEngine:
         if SLOW:
             time.sleep(1)
 
-    def transcribe(self, audio, model, language, prompt, verbose):
+    def transcribe(self, audio, model, language, verbose):
         note(audio=str(audio), model=model, language=language)
         if audio.stem == "fallo":
             raise RuntimeError("out of memory")

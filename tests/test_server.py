@@ -16,7 +16,7 @@ import uvicorn
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
-from decameron.engine import DEFAULT_LANGUAGE, DEFAULT_MODEL, MODELS
+from decameron.engine import DEFAULT_MODEL, MODELS
 from decameron.server import create_app
 
 FAKE_WORKER = Path(__file__).with_name("fake_transcribe.py")
@@ -57,7 +57,7 @@ def upload(name="nota.m4a"):
 
 
 def post(client, name="nota.m4a", **data):
-    return client.post("/api/transcribe", files=upload(name), data=data)
+    return client.post("/api/transcribe", files=upload(name), data={"language": "es", **data})
 
 
 def events(response):
@@ -192,7 +192,7 @@ def test_options_returns_models_and_defaults(client):
     options = response.json()
     assert options["models"] == list(MODELS)
     assert options["model"] == DEFAULT_MODEL
-    assert options["language"] == DEFAULT_LANGUAGE
+    assert options["language"] == "auto"
     assert len(options["languages"]) == 100
     assert {"code": "es", "name": "español"} in options["languages"]
     assert {"code": "eu", "name": "euskera"} in options["languages"]
@@ -268,7 +268,7 @@ def test_closing_the_connection_cancels_and_restarts_the_worker(app, server, rec
         assert wait_until(lambda: recorded(record, "load")[-1]["pid"] != started["pid"])
         assert recorded(record, "load")[-1]["load"] == "tiny"
         assert wait_until(lambda: model_loaded(app))
-        again = http.post("/api/transcribe", files=upload(), data={"model": "tiny"})
+        again = http.post("/api/transcribe", files=upload(), data={"model": "tiny", "language": "es"})
         assert again.status_code == 200
         received = [json.loads(line) for line in again.text.splitlines()]
         assert stages(received) == ["transcribing"]

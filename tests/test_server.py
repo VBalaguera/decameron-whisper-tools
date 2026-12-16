@@ -13,11 +13,12 @@ from pathlib import Path
 import httpx2
 import pytest
 import uvicorn
+from docx import Document
 from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
-from decameron.engine import DEFAULT_LANGUAGE, DEFAULT_MODEL, MODELS
-from decameron.server import create_app
+from decameron.engine import DEFAULT_MODEL, MODELS
+from decameron.server import create_app, main
 
 FAKE_WORKER = Path(__file__).with_name("fake_transcribe.py")
 
@@ -57,7 +58,7 @@ def upload(name="nota.m4a"):
 
 
 def post(client, name="nota.m4a", **data):
-    return client.post("/api/transcribe", files=upload(name), data=data)
+    return client.post("/api/transcribe", files=upload(name), data={"language": "es", **data})
 
 
 def events(response):
@@ -71,6 +72,12 @@ def stages(received):
 def pdf_text(last_event):
     assert last_event["type"] == "done"
     return PdfReader(io.BytesIO(base64.b64decode(last_event["pdf"]))).pages[0].extract_text()
+
+
+def docx_text(last_event):
+    document = Document(io.BytesIO(base64.b64decode(last_event["docx"])))
+    cells = [cell.text for table in document.tables for row in table.rows for cell in row.cells]
+    return "\n".join(cells + [paragraph.text for paragraph in document.paragraphs])
 
 
 def recorded(record, key):
@@ -97,9 +104,16 @@ def test_transcribe_streams_stages_segments_and_pdf_with_audio_date(client, reco
     ]
     assert received[6]["segments"] == [{key: value for key, value in item.items() if key != "type"} for item in received[3:6]]
     assert recorded(record, "audio")[-1]["model"] == "tiny"
-    text = pdf_text(received[6])
-    for expected in ["nota", "nota.m4a", "2026-10-12 09:30", "tiny", "inglés (detectado)", "Hola, buenos días."]:
-        assert expected in text
+    for text in (pdf_text(received[6]), docx_text(received[6])):
+        for expected in ["nota", "nota.m4a", "2026-10-12 09:30", "tiny", "inglés (detectado)", "Hola, buenos días."]:
+            assert expected in text
+
+
+def test_the_pdf_arrives_when_the_word_document_fails(client):
+    last = events(post(client, title="Título\x01"))[-1]
+    assert last["type"] == "done"
+    assert "docx" not in last
+    assert "Hola, buenos días." in pdf_text(last)
 
 
 def test_the_model_stays_loaded_between_transcriptions(client, record):
@@ -192,7 +206,7 @@ def test_options_returns_models_and_defaults(client):
     options = response.json()
     assert options["models"] == list(MODELS)
     assert options["model"] == DEFAULT_MODEL
-    assert options["language"] == DEFAULT_LANGUAGE
+    assert options["language"] == "auto"
     assert len(options["languages"]) == 100
     assert {"code": "es", "name": "español"} in options["languages"]
     assert {"code": "eu", "name": "euskera"} in options["languages"]
@@ -268,8 +282,35 @@ def test_closing_the_connection_cancels_and_restarts_the_worker(app, server, rec
         assert wait_until(lambda: recorded(record, "load")[-1]["pid"] != started["pid"])
         assert recorded(record, "load")[-1]["load"] == "tiny"
         assert wait_until(lambda: model_loaded(app))
-        again = http.post("/api/transcribe", files=upload(), data={"model": "tiny"})
+        again = http.post("/api/transcribe", files=upload(), data={"model": "tiny", "language": "es"})
         assert again.status_code == 200
         received = [json.loads(line) for line in again.text.splitlines()]
         assert stages(received) == ["transcribing"]
         assert received[-1]["type"] == "done"
+
+
+@pytest.mark.parametrize(("value", "port"), [(None, 8000), ("", 8000), ("8011", 8011)])
+def test_main_uses_the_port_in_decameron_port(monkeypatch, value, port):
+    calls = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: calls.append(options))
+    if value is None:
+        monkeypatch.delenv("DECAMERON_PORT", raising=False)
+    else:
+        monkeypatch.setenv("DECAMERON_PORT", value)
+    main()
+    assert calls == [{"host": "127.0.0.1", "port": port}]
+
+
+@pytest.mark.parametrize("value", ["80O1", "0", "70000", "-1"])
+def test_main_rejects_a_port_that_is_not_valid(monkeypatch, value):
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: pytest.fail("the server started"))
+    monkeypatch.setenv("DECAMERON_PORT", value)
+    with pytest.raises(SystemExit, match="DECAMERON_PORT must be a number"):
+        main()
+
+
+def test_main_says_what_to_install_without_python_docx(monkeypatch):
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: pytest.fail("the server started"))
+    monkeypatch.setattr("importlib.util.find_spec", lambda name: None)
+    with pytest.raises(SystemExit, match="python-docx is not installed"):
+        main()

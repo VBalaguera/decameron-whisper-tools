@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
+from decameron.docx import save_docx
 from decameron.engine import (
     AUDIO_EXTENSIONS,
     DEFAULT_LANGUAGE,
@@ -84,19 +85,29 @@ def pdf_details(audio: Path, model: str, language: str) -> list[tuple[str, str]]
 
 
 def transcribe_to_pdf(
-    engine: WhisperEngine, audio: Path, output: Path, model: str, language: str | None, title: str | None = None
+    engine: WhisperEngine,
+    audio: Path,
+    output: Path,
+    model: str,
+    language: str | None,
+    title: str | None = None,
+    docx: Path | None = None,
 ) -> Transcription | None:
     transcription = engine.transcribe(
         audio, model=model, language=language, prompt=default_prompt(language), verbose=True
     )
     if not transcription.segments:
         return None
-    save_pdf(
-        paragraphs_from_segments(transcription.segments),
-        output,
-        title=title or audio.stem,
-        details=pdf_details(audio, model, language_label(language, transcription.language)),
-    )
+    paragraphs = paragraphs_from_segments(transcription.segments)
+    title = title or audio.stem
+    details = pdf_details(audio, model, language_label(language, transcription.language))
+    save_pdf(paragraphs, output, title=title, details=details)
+    if docx:
+        try:
+            save_docx(paragraphs, docx, title=title, details=details, language=language or transcription.language)
+        except Exception as e:
+            docx.unlink(missing_ok=True)
+            print(f"Warning: could not create the Word document of '{audio.name}': {e}", file=sys.stderr, flush=True)
     return transcription
 
 

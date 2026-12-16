@@ -1,15 +1,18 @@
 import { readEvents } from './ndjson'
 import type { Event, Options, Segment, TranscriptionRequest } from './types'
 
-type ServerEvent = Exclude<Event, { type: 'done' }> | { type: 'done'; pdf: string; segments?: Segment[] }
+const PDF = 'application/pdf'
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+type ServerEvent = Exclude<Event, { type: 'done' }> | { type: 'done'; pdf: string; docx?: string; segments?: Segment[] }
 
 const errorMessage = async (response: Response): Promise<string> => {
   const body = await response.json().catch(() => null)
   return typeof body?.detail === 'string' ? body.detail : `Error ${response.status}`
 }
 
-const pdfBlob = (base64: string) => {
-  return new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], { type: 'application/pdf' })
+const fileBlob = (base64: string, type: string) => {
+  return new Blob([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], { type })
 }
 
 export const fetchOptions = async (): Promise<Options> => {
@@ -34,6 +37,15 @@ export const transcribeAudio = async (
     return
   }
   await readEvents<ServerEvent>(response.body, (event) => {
-    onEvent(event.type === 'done' ? { type: 'done', pdf: pdfBlob(event.pdf), segments: event.segments ?? [] } : event)
+    if (event.type !== 'done') {
+      onEvent(event)
+      return
+    }
+    onEvent({
+      type: 'done',
+      pdf: fileBlob(event.pdf, PDF),
+      docx: event.docx ? fileBlob(event.docx, DOCX) : undefined,
+      segments: event.segments ?? [],
+    })
   })
 }

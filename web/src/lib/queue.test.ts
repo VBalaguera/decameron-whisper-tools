@@ -4,6 +4,7 @@ import {
   addSegment,
   cancelWorking,
   changedItems,
+  docxName,
   lastIdOf,
   newId,
   nextToRun,
@@ -158,6 +159,12 @@ describe('pickedNotice', () => {
   })
 })
 
+describe('docxName', () => {
+  it('swaps the extension for .docx', () => {
+    expect(docxName(audio('entrevista.final.m4a'))).toBe('entrevista.final.docx')
+  })
+})
+
 describe('pdfName', () => {
   it('swaps the extension for .pdf and keeps names without one', () => {
     expect(pdfName(audio('entrevista.final.m4a'))).toBe('entrevista.final.pdf')
@@ -177,6 +184,17 @@ describe('toStored and restoreItems', () => {
     expect(restored[0].state).toEqual({ kind: 'done', url: 'blob:new', name: 'uno.pdf', pdf })
     expect(restored[0].segments).toEqual(items[0].segments)
     expect(restored[0].file).toBe(items[0].file)
+  })
+
+  it('keeps the Word file without its link and makes a new one on restore', () => {
+    const pdf = new Blob(['%PDF'])
+    const file = new Blob(['PK'])
+    const docx = { url: 'blob:old', name: 'uno.docx', file }
+    const items = setState(queueOf('uno.m4a'), 1, { kind: 'done', url: 'blob:old', name: 'uno.pdf', pdf, docx })
+    const stored = items.map(toStored)
+    expect(stored[0].state).toEqual({ kind: 'done', name: 'uno.pdf', pdf, docx: { name: 'uno.docx', file } })
+    const restored = restoreItems(stored, (blob) => (blob === file ? 'blob:docx' : 'blob:pdf'))
+    expect(restored[0].state).toMatchObject({ url: 'blob:pdf', docx: { url: 'blob:docx', name: 'uno.docx' } })
   })
 
   it('puts the audios back in order and turns the one in progress into cancelled', () => {

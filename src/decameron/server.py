@@ -1,5 +1,6 @@
 import asyncio
 import base64
+import importlib.util
 import json
 import os
 import re
@@ -16,11 +17,12 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 
-from decameron.engine import AUDIO_EXTENSIONS, DEFAULT_LANGUAGE, DEFAULT_MODEL, MODELS
+from decameron.engine import AUDIO_EXTENSIONS, DEFAULT_MODEL, MODELS
 from decameron.languages import LANGUAGE_NAMES
 from decameron.transcribe import output_path
 from decameron.worker import MARKER
 
+AUTO = "auto"
 HOST = "127.0.0.1"
 PORT = 8000
 COMMAND = (sys.executable, "-m", "decameron.worker")
@@ -161,8 +163,13 @@ class TranscriptionStream(StreamingResponse):
         if not report["saved"]:
             return event("error", message=f"No se ha encontrado voz en '{name}'.")
         pdf = output_path(self.audio, None)
-        pdf_data = base64.b64encode(pdf.read_bytes()).decode("ascii")
-        return event("done", pdf=pdf_data, segments=report.get("segments", []))
+        files = {"pdf": pdf, "docx": pdf.with_suffix(".docx")}
+        data = {
+            kind: base64.b64encode(path.read_bytes()).decode("ascii")
+            for kind, path in files.items()
+            if kind == "pdf" or path.is_file()
+        }
+        return event("done", **data, segments=report.get("segments", []))
 
     async def __call__(self, scope, receive, send) -> None:
         try:
@@ -193,14 +200,14 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
             "models": list(MODELS),
             "model": DEFAULT_MODEL,
             "languages": [{"code": code, "name": name} for code, name in LANGUAGE_NAMES.items()],
-            "language": DEFAULT_LANGUAGE,
+            "language": AUTO,
         }
 
     @app.post("/api/transcribe")
     async def transcribe(
         audio: Annotated[UploadFile, File()],
         model: Annotated[str, Form()] = DEFAULT_MODEL,
-        language: Annotated[str, Form()] = DEFAULT_LANGUAGE,
+        language: Annotated[str, Form()] = AUTO,
         title: Annotated[str, Form()] = "",
         last_modified: Annotated[int | None, Form()] = None,
     ) -> StreamingResponse:
@@ -212,7 +219,7 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
         if Path(name).suffix.lower() not in AUDIO_EXTENSIONS:
             raise HTTPException(400, f"'{name}' no es un archivo de audio admitido.")
         requested = language.strip().lower()
-        if requested not in ("", "auto") and requested not in LANGUAGE_NAMES:
+        if requested not in ("", AUTO) and requested not in LANGUAGE_NAMES:
             raise HTTPException(400, f"Idioma desconocido: '{language}'.")
         if not lock.acquire(blocking=False):
             raise HTTPException(409, "Ya hay una transcripción en marcha.")
@@ -231,7 +238,7 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
         job = {
             "audio": str(path),
             "model": model,
-            "language": None if requested in ("", "auto") else requested,
+            "language": None if requested in ("", AUTO) else requested,
             "title": title.strip() or None,
         }
         return TranscriptionStream(worker, job, path, lock.release)
@@ -239,11 +246,21 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
     return app
 
 
+def chosen_port() -> int:
+    value = os.environ.get("DECAMERON_PORT") or str(PORT)
+    if not value.isdecimal() or not 1 <= int(value) <= 65535:
+        sys.exit(f"Error: DECAMERON_PORT must be a number between 1 and 65535, not '{value}'.")
+    return int(value)
+
+
 def main() -> None:
+    if importlib.util.find_spec("docx") is None:
+        sys.exit("Error: python-docx is not installed. Run: pip install -e \".[web]\"")
     import uvicorn
 
-    print(f"Decameron web server on http://{HOST}:{PORT}", flush=True)
-    uvicorn.run(create_app(), host=HOST, port=PORT)
+    port = chosen_port()
+    print(f"Decameron web server on http://{HOST}:{port}", flush=True)
+    uvicorn.run(create_app(), host=HOST, port=port)
 
 
 if __name__ == "__main__":

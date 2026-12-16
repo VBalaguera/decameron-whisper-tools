@@ -92,6 +92,38 @@ export const changedItems = (before: Item[], after: Item[]) => {
   }
 }
 
+export const sortPicked = (items: Item[], stored: StoredItem[], files: File[]) => {
+  const fresh: File[] = []
+  const found: StoredItem[] = []
+  const listed: string[] = []
+  const busy: string[] = []
+  for (const file of files) {
+    if (items.some((item) => sameFile(item.file, file))) {
+      listed.push(file.name)
+      continue
+    }
+    const match = stored.find((item) => sameFile(item.file, file))
+    if (!match) {
+      fresh.push(file)
+    } else if (match.state.kind === 'working') {
+      busy.push(file.name)
+    } else {
+      found.push(match)
+      listed.push(file.name)
+    }
+  }
+  return { fresh, found, listed, busy }
+}
+
+const names = new Intl.ListFormat('es')
+
+export const pickedNotice = (listed: string[], busy: string[]) => {
+  const parts: string[] = []
+  if (listed.length > 0) parts.push(`${names.format(listed)} ya ${listed.length > 1 ? 'están' : 'está'} en la lista.`)
+  if (busy.length > 0) parts.push(`${names.format(busy)} se ${busy.length > 1 ? 'están' : 'está'} transcribiendo en otra pestaña.`)
+  return parts.join(' ')
+}
+
 export const pdfName = (file: File) => {
   const dot = file.name.lastIndexOf('.')
   return `${dot > 0 ? file.name.slice(0, dot) : file.name}.pdf`

@@ -8,10 +8,12 @@ import {
   newId,
   nextToRun,
   pdfName,
+  pickedNotice,
   removeItem,
   replaceSegments,
   restoreItems,
   setState,
+  sortPicked,
   startItem,
   toStored,
   type Item,
@@ -121,6 +123,38 @@ describe('removeItem', () => {
     items = removeItem(items, 1)
     items = removeItem(items, 2)
     expect(items.map((item) => item.file.name)).toEqual(['uno.m4a'])
+  })
+})
+
+describe('sortPicked', () => {
+  it('separates new files from the ones in the list, in another tab and in progress in another tab', () => {
+    const items = queueOf('uno.m4a')
+    let other = queueOf('cero.m4a', 'dos.m4a', 'tres.m4a')
+    other = setState(other, 2, { kind: 'done', url: 'blob:old', name: 'dos.pdf', pdf: new Blob() })
+    other = startItem(other, 3)
+    const stored = other.map(toStored)
+    const files = ['uno.m4a', 'dos.m4a', 'tres.m4a', 'cuatro.m4a'].map((name) => audio(name))
+    const { fresh, found, listed, busy } = sortPicked(items, stored, files)
+    expect(fresh.map((file) => file.name)).toEqual(['cuatro.m4a'])
+    expect(found).toEqual([stored[1]])
+    expect(listed).toEqual(['uno.m4a', 'dos.m4a'])
+    expect(busy).toEqual(['tres.m4a'])
+  })
+
+  it('takes a file with the same name and another size as new', () => {
+    const { fresh, listed } = sortPicked(queueOf('uno.m4a'), [], [audio('uno.m4a', 9)])
+    expect(fresh).toHaveLength(1)
+    expect(listed).toEqual([])
+  })
+})
+
+describe('pickedNotice', () => {
+  it('names the repeated files, or says nothing when there are none', () => {
+    expect(pickedNotice([], [])).toBe('')
+    expect(pickedNotice(['uno.m4a'], [])).toBe('uno.m4a ya está en la lista.')
+    expect(pickedNotice(['uno.m4a', 'dos.m4a'], ['tres.m4a'])).toBe(
+      'uno.m4a y dos.m4a ya están en la lista. tres.m4a se está transcribiendo en otra pestaña.',
+    )
   })
 })
 

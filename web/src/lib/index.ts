@@ -5,6 +5,7 @@ export {
   changedItems,
   isRunnable,
   lastIdOf,
+  newId,
   nextToRun,
   pdfName,
   removeItem,

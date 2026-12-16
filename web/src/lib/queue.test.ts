@@ -5,6 +5,7 @@ import {
   cancelWorking,
   changedItems,
   lastIdOf,
+  newId,
   nextToRun,
   pdfName,
   removeItem,
@@ -162,6 +163,24 @@ describe('lastIdOf', () => {
   it('gives the highest id, or 0 for an empty list', () => {
     expect(lastIdOf([])).toBe(0)
     expect(lastIdOf(removeItem(queueOf('uno.m4a', 'dos.m4a', 'tres.m4a'), 2))).toBe(3)
+  })
+})
+
+describe('newId', () => {
+  it('always goes up, even within the same millisecond or if the clock goes back', () => {
+    const first = newId(3, 1_000, 0.5)
+    expect(first).toBe(1_000_500)
+    expect(newId(first, 1_000, 0.2)).toBe(first + 1)
+    expect(newId(first, 900, 0.5)).toBe(first + 1)
+  })
+
+  it('gives different ids to two tabs that start from the same last id', () => {
+    expect(newId(3, 1_000, 0.5)).not.toBe(newId(3, 1_000, 0.7))
+    expect(newId(3, 1_000, 0.5)).not.toBe(newId(3, 1_001, 0.5))
+  })
+
+  it('stays a safe integer with the real clock', () => {
+    expect(Number.isSafeInteger(newId(0))).toBe(true)
   })
 })
 

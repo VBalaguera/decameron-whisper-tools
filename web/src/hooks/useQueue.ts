@@ -8,6 +8,7 @@ import {
   finishedPdfs,
   isRunnable,
   lastIdOf,
+  newId,
   nextToRun,
   pdfName,
   readItems,
@@ -42,6 +43,11 @@ export const useQueue = ({ model, language, title }: Settings) => {
   const saved = useRef<Item[] | null>(null)
   const [notice, setNotice] = useState('')
 
+  const nextId = () => {
+    lastId.current = newId(lastId.current)
+    return lastId.current
+  }
+
   const store = (items: Item[]) => {
     if (!saved.current) return
     const { save, remove } = changedItems(saved.current, items)
@@ -65,7 +71,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
         const added = current.current.map((item) => item.file)
         lastId.current = Math.max(lastId.current, lastIdOf(restored))
         saved.current = restored
-        change(() => addFiles(restored, added, () => ++lastId.current))
+        change(() => addFiles(restored, added, nextId))
       },
       () => {
         if (active) setNotice(NOT_SAVED)
@@ -78,7 +84,7 @@ export const useQueue = ({ model, language, title }: Settings) => {
 
   const add = (files: FileList | null) => {
     if (!files) return
-    change((items) => addFiles(items, Array.from(files), () => ++lastId.current))
+    change((items) => addFiles(items, Array.from(files), nextId))
   }
 
   const pick = (event: ChangeEvent<HTMLInputElement>) => {

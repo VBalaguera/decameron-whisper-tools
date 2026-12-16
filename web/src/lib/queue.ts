@@ -79,6 +79,10 @@ export const lastIdOf = (items: Item[]) => {
   return items.reduce((last, item) => Math.max(last, item.id), 0)
 }
 
+export const newId = (last: number, now = Date.now(), random = Math.random()) => {
+  return Math.max(last + 1, now * 1000 + Math.floor(random * 1000))
+}
+
 export const changedItems = (before: Item[], after: Item[]) => {
   const kinds = new Map(before.map((item) => [item.id, item.state.kind]))
   const kept = new Set(after.map((item) => item.id))

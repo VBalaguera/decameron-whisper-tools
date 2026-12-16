@@ -44,22 +44,33 @@ class WhisperEngine:
             self._models[model] = whisper.load_model(model, download_root=root)
         return self._models[model]
 
+    @staticmethod
+    def detect_language(whisper_model, samples) -> str:
+        import whisper
+
+        mel = whisper.log_mel_spectrogram(whisper.pad_or_trim(samples), whisper_model.dims.n_mels)
+        _, probabilities = whisper_model.detect_language(mel.to(whisper_model.device))
+        return max(probabilities, key=probabilities.get)
+
     def transcribe(
         self,
         audio: Path,
         model: str = DEFAULT_MODEL,
         language: str | None = DEFAULT_LANGUAGE,
-        prompt: str | None = None,
         verbose: bool = False,
     ) -> Transcription:
         import whisper
 
         whisper_model = self.load(model)
         samples = whisper.load_audio(str(audio))
+        if not language:
+            language = self.detect_language(whisper_model, samples)
+            if verbose:
+                print(f"Detected language: {whisper.tokenizer.LANGUAGES[language].title()}", flush=True)
         result = whisper_model.transcribe(
             samples,
-            language=language or None,
-            initial_prompt=prompt,
+            language=language,
+            initial_prompt=default_prompt(language),
             fp16=whisper_model.device.type == "cuda",
             verbose=verbose,
             word_timestamps=True,

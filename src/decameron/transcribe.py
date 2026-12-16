@@ -12,7 +12,6 @@ from decameron.engine import (
     MODELS,
     Transcription,
     WhisperEngine,
-    default_prompt,
 )
 from decameron.languages import language_name
 from decameron.paragraphs import paragraphs_from_segments
@@ -93,9 +92,7 @@ def transcribe_to_pdf(
     title: str | None = None,
     docx: Path | None = None,
 ) -> Transcription | None:
-    transcription = engine.transcribe(
-        audio, model=model, language=language, prompt=default_prompt(language), verbose=True
-    )
+    transcription = engine.transcribe(audio, model=model, language=language, verbose=True)
     if not transcription.segments:
         return None
     paragraphs = paragraphs_from_segments(transcription.segments)

@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
 from decameron.engine import DEFAULT_MODEL, MODELS
-from decameron.server import create_app
+from decameron.server import create_app, main
 
 FAKE_WORKER = Path(__file__).with_name("fake_transcribe.py")
 
@@ -280,3 +280,15 @@ def test_closing_the_connection_cancels_and_restarts_the_worker(app, server, rec
         received = [json.loads(line) for line in again.text.splitlines()]
         assert stages(received) == ["transcribing"]
         assert received[-1]["type"] == "done"
+
+
+@pytest.mark.parametrize(("value", "port"), [(None, 8000), ("", 8000), ("8011", 8011)])
+def test_main_uses_the_port_in_decameron_port(monkeypatch, value, port):
+    calls = []
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: calls.append(options))
+    if value is None:
+        monkeypatch.delenv("DECAMERON_PORT", raising=False)
+    else:
+        monkeypatch.setenv("DECAMERON_PORT", value)
+    main()
+    assert calls == [{"host": "127.0.0.1", "port": port}]

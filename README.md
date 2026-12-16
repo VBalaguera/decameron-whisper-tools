@@ -91,6 +91,8 @@ npm start
 
 It starts the server and the page together, and Ctrl+C stops both. You can also start them separately, in two terminals: `decameron-web` for the server and `npm run dev`, from the `web` folder, for the page.
 
+The server uses port 8000. If another program is using it, `npm start` takes the next free one and says which. When you start them separately, set the same port for both, for example `DECAMERON_PORT=8001 decameron-web` and `DECAMERON_PORT=8001 npm run dev`. The page always uses port 5173, because the browser keeps the list for that address: if the port is taken, the page does not start and says so.
+
 Open http://localhost:5173 and choose one or several audio files, or drag them onto the page. They go into a list, and you can add more or remove any that has not started. Choose the model and the language (**Detectar automáticamente**, the default, lets Whisper detect the language of each audio; you can also pick any of the 100 it supports, typing part of its name to find it), which apply to every audio in the list. With a single audio you can also give the PDF a title; with several, each PDF takes the name of its audio. Then press **Transcribir**.
 
 The audios are transcribed one after another. For the one in progress, the page says what is happening (loading the model, detecting the language or transcribing). The text Whisper recognises, each segment with its time in the audio, stays folded under **Ver el texto**, which you can open at any moment, also while the audio is being transcribed. When an audio is finished, its row shows two links, to download its PDF and its Word document. Inside **Ver el texto** there is also a player for the audio. Its own play button plays the whole audio; the button with the time of a segment plays only that segment and stops at its end (press it again to pause). When an audio is finished, the segment times are moved to the middle of the silence between the last word of one segment and the first word of the next, so each segment stops in a pause; this uses Whisper's word timings, which make the transcription a little slower. Where Whisper splits a sentence with no pause in between, you may hear the start of the next word. If an audio fails or has no speech, its row says why and the list goes on with the next one. **Cancelar** stops the audio in progress and the rest of the list; they stay in the list and are transcribed the next time you press **Transcribir**. **Vaciar lista** empties it.
@@ -103,7 +105,7 @@ When it starts, the server loads the default model, and it keeps the last model 
 
 The PDF is the same as the one the command makes, with the same header and the audio file's own date. The Word document has the same header and the same paragraphs as the PDF. Only the page makes it; the command gives a PDF. The server keeps nothing: it saves the audio and both documents in a temporary folder and deletes them as soon as it has sent them or the transcription is cancelled.
 
-The server only accepts connections from your own computer (`127.0.0.1`, port 8000), and it transcribes one audio at a time: the page sends them one by one, and if a transcription is already running in another tab, the page says so.
+The server only accepts connections from your own computer (`127.0.0.1`), and it transcribes one audio at a time: the page sends them one by one, and if a transcription is already running in another tab, the page says so.
 
 ### Tests
 
@@ -209,6 +211,8 @@ npm start
 
 Arranca el servidor y la página a la vez, y Ctrl+C para los dos. También puedes arrancarlos por separado, en dos terminales: `decameron-web` para el servidor y `npm run dev`, desde la carpeta `web`, para la página.
 
+El servidor usa el puerto 8000. Si lo ocupa otro programa, `npm start` toma el siguiente libre e indica cuál. Si los arrancas por separado, pon el mismo puerto en los dos, por ejemplo `DECAMERON_PORT=8001 decameron-web` y `DECAMERON_PORT=8001 npm run dev`. La página usa siempre el puerto 5173, porque el navegador guarda la lista para esa dirección: si está ocupado, la página no arranca y lo indica.
+
 Abre http://localhost:5173 y elige uno o varios archivos de audio, o arrástralos a la página. Van a una lista, a la que puedes añadir más y de la que puedes quitar los que no hayan empezado. Elige el modelo y el idioma (**Detectar automáticamente**, la opción por defecto, deja que Whisper detecte el idioma de cada audio; también puedes elegir cualquiera de los 100 que admite, escribiendo parte de su nombre para encontrarlo), que valen para todos los audios de la lista. Con un solo audio también puedes darle un título al PDF; con varios, cada PDF lleva el nombre de su audio. Después pulsa **Transcribir**.
 
 Los audios se transcriben uno detrás de otro. Del que está en marcha, la página indica qué está haciendo (cargar el modelo, detectar el idioma o transcribir). El texto que reconoce Whisper, cada segmento con su momento en el audio, queda plegado en **Ver el texto**, que puedes abrir en cualquier momento, también mientras se transcribe. Cuando un audio termina, su fila muestra dos enlaces, para descargar su PDF y su documento de Word. Dentro de **Ver el texto** hay también un reproductor del audio. Su propio botón de reproducir reproduce el audio entero; el botón con la hora de un segmento reproduce solo ese segmento y se para al llegar a su fin (púlsalo otra vez para pausar). Cuando un audio termina, las horas de los segmentos se mueven al centro del silencio entre la última palabra de un segmento y la primera del siguiente, para que cada segmento se pare en una pausa; para ello se usan las horas por palabra de Whisper, que hacen la transcripción algo más lenta. Donde Whisper parte una frase sin pausa en medio, puede oírse el comienzo de la palabra siguiente. Si un audio falla o no tiene voz, su fila dice por qué y la lista sigue con el siguiente. **Cancelar** detiene el audio en marcha y el resto de la lista; se quedan en ella y se transcriben la próxima vez que pulses **Transcribir**. **Vaciar lista** la deja vacía.
@@ -221,7 +225,7 @@ Al arrancar, el servidor carga el modelo por defecto y mantiene en memoria el ú
 
 El PDF es el mismo que crea el comando, con la misma cabecera y la fecha propia del audio. El documento de Word lleva la misma cabecera y los mismos párrafos que el PDF. Solo lo crea la página; el comando da un PDF. El servidor no conserva nada: guarda el audio y los dos documentos en una carpeta temporal y los borra en cuanto los ha enviado o se cancela la transcripción.
 
-El servidor solo acepta conexiones desde tu propio ordenador (`127.0.0.1`, puerto 8000) y transcribe un audio cada vez: la página se los envía de uno en uno y, si ya hay una transcripción en marcha en otra pestaña, lo indica.
+El servidor solo acepta conexiones desde tu propio ordenador (`127.0.0.1`) y transcribe un audio cada vez: la página se los envía de uno en uno y, si ya hay una transcripción en marcha en otra pestaña, lo indica.
 
 ### Pruebas
 

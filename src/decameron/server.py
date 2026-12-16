@@ -244,8 +244,9 @@ def create_app(command: Sequence[str] = COMMAND) -> FastAPI:
 def main() -> None:
     import uvicorn
 
-    print(f"Decameron web server on http://{HOST}:{PORT}", flush=True)
-    uvicorn.run(create_app(), host=HOST, port=PORT)
+    port = int(os.environ.get("DECAMERON_PORT") or PORT)
+    print(f"Decameron web server on http://{HOST}:{port}", flush=True)
+    uvicorn.run(create_app(), host=HOST, port=port)
 
 
 if __name__ == "__main__":
